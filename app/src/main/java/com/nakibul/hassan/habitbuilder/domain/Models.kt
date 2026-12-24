@@ -62,4 +62,11 @@ data class HabitHistory(
 
     /** True when the user is expected to do this habit on [date]. */
     fun dueOn(date: LocalDate) = !habit.archived && date.dayOfWeek in habit.days && !pausedOn(date)
+
+    /** True when [date] shows this habit: it was due then, or done anyway. */
+    fun isListed(date: LocalDate) = !habit.archived && (logs[date]?.done == true || (date >= habit.createdOn && dueOn(date)))
 }
+
+/** True when something was listed on [date] and all of it is done. */
+fun List<HabitHistory>.allDoneOn(date: LocalDate): Boolean =
+    filter { it.isListed(date) }.let { listed -> listed.isNotEmpty() && listed.all { it.logs[date]?.done == true } }

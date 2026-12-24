@@ -16,6 +16,7 @@ import java.util.Locale
 val WeekOrder = listOf(DayOfWeek.SUNDAY) + DayOfWeek.entries.dropLast(1)
 
 fun DayOfWeek.short(): String = getDisplayName(TextStyle.SHORT, Locale.getDefault())
+fun DayOfWeek.letter(): String = getDisplayName(TextStyle.NARROW, Locale.getDefault())
 fun DayOfWeek.full(): String = getDisplayName(TextStyle.FULL, Locale.getDefault())
 
 fun daysText(days: Set<DayOfWeek>): String = when {

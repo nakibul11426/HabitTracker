@@ -8,10 +8,10 @@ import com.nakibul.hassan.habitbuilder.domain.Celebration
 import com.nakibul.hassan.habitbuilder.domain.DayState
 import com.nakibul.hassan.habitbuilder.domain.Growth
 import com.nakibul.hassan.habitbuilder.domain.Habit
-import com.nakibul.hassan.habitbuilder.domain.HabitHistory
 import com.nakibul.hassan.habitbuilder.domain.HabitLog
 import com.nakibul.hassan.habitbuilder.domain.Say
 import com.nakibul.hassan.habitbuilder.domain.TimeSource
+import com.nakibul.hassan.habitbuilder.domain.allDoneOn
 import com.nakibul.hassan.habitbuilder.domain.canMark
 import com.nakibul.hassan.habitbuilder.domain.celebration
 import com.nakibul.hassan.habitbuilder.domain.goodDays
@@ -91,8 +91,7 @@ class TodayViewModel @Inject constructor(
             today = today,
             selected = selected,
             week = strip.map { date ->
-                val due = all.filter { it.isListed(date) }
-                WeekDay(date, date <= today && due.isNotEmpty() && due.all { it.logs[date]?.done == true })
+                WeekDay(date, date <= today && all.allDoneOn(date))
             },
             rows = all.filter { it.isListed(selected) }.map { h ->
                 HabitRow(
@@ -111,9 +110,6 @@ class TodayViewModel @Inject constructor(
             beforeHabits = all.filter { !it.habit.archived }.all { it.habit.createdOn > selected },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
-
-    private fun HabitHistory.isListed(day: LocalDate) =
-        !habit.archived && (logs[day]?.done == true || (day >= habit.createdOn && dueOn(day)))
 
     fun select(date: LocalDate) { picked.value = date }
 
