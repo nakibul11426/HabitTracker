@@ -4,7 +4,9 @@ import android.view.KeyEvent
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -74,6 +76,13 @@ class JourneyTest {
         on(hasSetTextAction()).performTextReplacement("Stretch")
         tap("Save habit")
         see("1 of 2 done")
+
+        // In the calendar only today can be tapped.
+        tap("Reading")
+        see("Current streak")
+        rule.onAllNodes(hasContentDescription(", today, done", substring = true) and hasClickAction()).assertCountEquals(1)
+        rule.onAllNodes(hasContentDescription(", not due", substring = true) and hasClickAction()).assertCountEquals(0)
+        tapIcon("Today")
 
         // Rename from Progress. History stays.
         tap("Reading")

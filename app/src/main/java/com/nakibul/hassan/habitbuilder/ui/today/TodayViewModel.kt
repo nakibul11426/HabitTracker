@@ -88,6 +88,7 @@ class TodayViewModel @Inject constructor(
     fun select(date: LocalDate) { picked.value = date }
 
     fun tap(row: HabitRow, date: LocalDate) = viewModelScope.launch {
+        if (date != time.today()) return@launch
         val next = row.habit.tapped(row.log, date)
         repository.setDay(row.habit.id, date, next)
         val message = when {

@@ -50,6 +50,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nakibul.hassan.habitbuilder.domain.DayState
 import com.nakibul.hassan.habitbuilder.domain.HabitHistory
+import com.nakibul.hassan.habitbuilder.domain.canMark
 import com.nakibul.hassan.habitbuilder.domain.month
 import com.nakibul.hassan.habitbuilder.domain.stateOn
 import com.nakibul.hassan.habitbuilder.domain.streak
@@ -108,7 +109,7 @@ fun ProgressScreen(
                         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) { s.habits.forEach { ChoicePill(it.habit.name, it === h, { onSelect(it.habit.id) }) } }
-                    HabitProgress(h, s.today, viewModel::toggle, viewModel::resume)
+                    HabitProgress(h, s.today, viewModel::toggleToday, viewModel::resume)
                 }
             }
             if (h != null && menu) OptionsSheet(
@@ -146,7 +147,7 @@ private fun NoHabits(onCreate: () -> Unit) {
 
 @Composable
 private fun HabitProgress(
-    h: HabitHistory, today: LocalDate, onToggle: (HabitHistory, LocalDate) -> Unit, onResume: (Long) -> Unit,
+    h: HabitHistory, today: LocalDate, onToggle: (HabitHistory) -> Unit, onResume: (Long) -> Unit,
 ) {
     val c = HabitTheme.colors
     val streak = remember(h, today) { h.streak(today) }
@@ -169,7 +170,7 @@ private fun HabitProgress(
         StreakCard("Best streak", streak.best, AppIcons.Chart, c.card, c.text, c.muted, c.violet.content, Modifier.weight(1f))
     }
 
-    Calendar(h, month, today, month > first, month < thisMonth, { monthText = month.plusMonths(it).toString() }) { onToggle(h, it) }
+    Calendar(h, month, today, month > first, month < thisMonth, { monthText = month.plusMonths(it).toString() }) { onToggle(h) }
 
     val summary = remember(h, month, today) { h.month(month, today) }
     Column(
@@ -218,7 +219,7 @@ private fun monthName(month: YearMonth, today: LocalDate): String =
 @Composable
 private fun Calendar(
     h: HabitHistory, month: YearMonth, today: LocalDate, canBack: Boolean, canForward: Boolean,
-    onMove: (Long) -> Unit, onDay: (LocalDate) -> Unit,
+    onMove: (Long) -> Unit, onToday: () -> Unit,
 ) {
     val c = HabitTheme.colors
     val lead = WeekOrder.indexOf(month.atDay(1).dayOfWeek)
@@ -246,7 +247,7 @@ private fun Calendar(
                         day, s, day == today,
                         joinLeft = done && i > 0 && state(week[i - 1]) == DayState.DONE,
                         joinRight = done && i < 6 && state(week[i + 1]) == DayState.DONE,
-                        Modifier.weight(1f), onDay,
+                        Modifier.weight(1f), if (day != null && h.canMark(day, today)) onToday else null,
                     )
                 }
             }
@@ -274,7 +275,7 @@ private fun Legend(text: String, draw: androidx.compose.ui.graphics.drawscope.Dr
 @Composable
 private fun DayCell(
     day: LocalDate?, state: DayState?, isToday: Boolean, joinLeft: Boolean, joinRight: Boolean, modifier: Modifier,
-    onDay: (LocalDate) -> Unit,
+    onMark: (() -> Unit)?,
 ) {
     if (day == null || state == null) return Box(modifier)
     val c = HabitTheme.colors
@@ -290,12 +291,12 @@ private fun DayCell(
         modifier
             .heightIn(min = 46.dp)
             .then(
-                if (state == DayState.FUTURE) Modifier
-                else Modifier.clickable(interactionSource = null, indication = null, role = Role.Button) { onDay(day) },
+                if (onMark == null) Modifier
+                else Modifier.clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onMark),
             )
             .clearAndSetSemantics {
                 contentDescription = listOfNotNull(dateText(day), if (isToday) "today" else null, word).joinToString(", ")
-                if (state != DayState.FUTURE) onClick(if (state == DayState.DONE) "Clear" else "Mark done") { onDay(day); true }
+                if (onMark != null) onClick(if (state == DayState.DONE) "Clear" else "Mark done") { onMark(); true }
             }
             .drawBehind {
                 val r = 18.dp.toPx()

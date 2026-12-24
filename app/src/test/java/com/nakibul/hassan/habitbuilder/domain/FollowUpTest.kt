@@ -24,4 +24,16 @@ class FollowUpTest {
         assertFalse(snooze.isStale(at.plusSeconds(2 * 3600)))
         assertTrue(snooze.isStale(at.plusSeconds(2 * 3600 + 1)))
     }
+
+    @Test fun `a habit can only be marked today`() {
+        val today = LocalDate.of(2026, 12, 24)
+        val habit = Habit(id = 1, name = "Walk", createdOn = today.minusDays(9))
+        val h = HabitHistory(habit, mapOf(today.minusDays(1) to habit.finished(today.minusDays(1))))
+        assertTrue(h.canMark(today, today))
+        assertFalse(h.canMark(today.minusDays(1), today))
+        assertFalse(h.canMark(today.minusDays(2), today))
+        assertFalse(h.canMark(today.plusDays(1), today))
+        assertFalse(h.copy(pauses = listOf(HabitPause(1, today, null))).canMark(today, today))
+        assertFalse(h.copy(habit = habit.copy(days = setOf(today.plusDays(1).dayOfWeek))).canMark(today, today))
+    }
 }

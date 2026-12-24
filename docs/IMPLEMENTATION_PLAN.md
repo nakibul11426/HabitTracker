@@ -108,7 +108,7 @@ Each phase ends with a working app and passing tests.
 - Quiet hours start switched off, so an early reminder is never hidden by a rule nobody chose.
 - For Count habits the notification button is "Add 1" instead of "Done".
 - Sound opens the phone's own setting for this app, because Android controls it there.
-- Tapping a past day in the calendar marks it done or clears it.
+- Habits can only be marked on the day itself. Earlier days can be seen but not changed, and a reminder goes away at midnight.
 - Turbine was not needed.
 
 ### Added after the first phone test

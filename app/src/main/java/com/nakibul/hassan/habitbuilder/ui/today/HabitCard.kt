@@ -61,9 +61,12 @@ import java.time.format.TextStyle
 
 private val Shape = RoundedCornerShape(22.dp)
 
-/** What to do, whether it is done, and how the week is going. Tapping the card opens its progress. */
+/**
+ * What to do, whether it is done, and how the week is going. Tapping the card opens its progress.
+ * [onTap] is null for an earlier day, which can be seen but not changed.
+ */
 @Composable
-fun HabitCard(row: HabitRow, onTap: () -> Unit, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+fun HabitCard(row: HabitRow, onTap: (() -> Unit)?, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val c = HabitTheme.colors
     val tone = habitTone(row.habit.icon)
     val done = row.log?.done == true
@@ -87,7 +90,7 @@ fun HabitCard(row: HabitRow, onTap: () -> Unit, onOpen: () -> Unit, modifier: Mo
                     if (row.reminders.isNotEmpty()) ReminderTime(row)
                 }
             }
-            CheckButton(row, onTap)
+            if (onTap != null) CheckButton(row, onTap) else PastMark(row)
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             WeekDots(row.week, tone, Modifier.weight(1f))
@@ -154,6 +157,24 @@ private fun WeekDots(week: List<DayState>, tone: Tone, modifier: Modifier) {
                 DayName(letter, color, MaterialTheme.typography.labelSmall, Modifier.padding(horizontal = 3.dp))
             }
         }
+    }
+}
+
+/** How an earlier day went. */
+@Composable
+private fun PastMark(row: HabitRow) {
+    val c = HabitTheme.colors
+    val done = row.log?.done == true
+    val skipped = row.log?.skipped == true
+    Box(
+        Modifier.padding(4.dp).size(42.dp).background(if (done) Orange else c.soft, CircleShape)
+            .semantics { contentDescription = if (done) "Done" else if (skipped) "Skipped" else "Missed" },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            if (done) AppIcons.Check else if (skipped) AppIcons.Minus else AppIcons.Close, null,
+            Modifier.size(20.dp), tint = if (done) Ink else c.muted,
+        )
     }
 }
 

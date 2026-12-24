@@ -112,6 +112,12 @@ private fun TodayContent(
                     )
                 }
             }
+            if (state.selected != state.today && state.rows.isNotEmpty()) item("history") {
+                Text(
+                    "Habits can only be marked on the day itself.", Modifier.padding(bottom = 4.dp),
+                    style = MaterialTheme.typography.bodySmall, color = c.muted,
+                )
+            }
             if (state.rows.isEmpty()) item("empty") {
                 Column(
                     Modifier.fillMaxWidth().background(c.card, CardShape).padding(24.dp),
@@ -129,7 +135,7 @@ private fun TodayContent(
                 }
             }
             items(state.rows, key = { it.habit.id }) { row ->
-                HabitCard(row, { onTap(row, state.selected) }, { onOpenHabit(row.habit.id) })
+                HabitCard(row, if (state.selected == state.today) ({ onTap(row, state.selected) }) else null, { onOpenHabit(row.habit.id) })
             }
         }
     }

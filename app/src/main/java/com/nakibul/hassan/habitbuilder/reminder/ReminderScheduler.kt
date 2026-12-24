@@ -67,7 +67,9 @@ class ReminderScheduler @Inject constructor(
         val followUps = saved.toMutableList()
 
         val planned = settings.plannedAlarm()
-        if (config.remindersOn && planned != null && planned <= now && planned > now.minusHours(LATE_HOURS)) {
+        if (config.remindersOn && planned != null && planned <= now && planned > now.minusHours(LATE_HOURS) &&
+            planned.toLocalDate() == now.toLocalDate()
+        ) {
             val date = planned.toLocalDate()
             habits.filter { it.hadReminder(planned, now, mutes[it.habit.id]) }.forEach { h ->
                 if (config.quiet.contains(planned.toLocalTime())) return@forEach
@@ -114,6 +116,7 @@ class ReminderScheduler @Inject constructor(
     /** The Done button. Counting habits go up by one. */
     suspend fun done(habitId: Long, date: LocalDate) {
         notifier.cancel(habitId)
+        if (date != time.today()) return
         val h = repository.find(habitId) ?: return
         val log = h.logs[date]
         if (log?.done != true) {
@@ -127,6 +130,7 @@ class ReminderScheduler @Inject constructor(
 
     suspend fun skip(habitId: Long, date: LocalDate) {
         notifier.cancel(habitId)
+        if (date != time.today()) return
         val h = repository.find(habitId) ?: return
         if (h.logs[date]?.done != true) repository.setDay(habitId, date, h.habit.skipped(date))
         sync()
@@ -134,6 +138,7 @@ class ReminderScheduler @Inject constructor(
 
     suspend fun snooze(habitId: Long, date: LocalDate) {
         notifier.cancel(habitId)
+        if (date != time.today()) return
         val h = repository.find(habitId) ?: return
         alarms.cancel(notifier.action(ReminderReceiver.AGAIN, h.habit, date))
         val minutes = settings.current().snoozeMinutes.toLong()
@@ -148,8 +153,8 @@ class ReminderScheduler @Inject constructor(
 
     /** Never shown once the habit is done. Quiet hours don't stop a snooze, because the user asked for it. */
     private fun HabitHistory.wantsFollowUp(f: FollowUp, now: LocalDateTime, config: AppSettings): Boolean {
-        // Yesterday's reminder is no use the next morning.
-        if (now > f.date.plusDays(1).atTime(3, 0)) return false
+        // A habit can only be marked on the day itself.
+        if (now.toLocalDate() != f.date) return false
         return (f.snoozed || !config.quiet.contains(now.toLocalTime())) && shouldRemind(f.date, skipFinished = true)
     }
 

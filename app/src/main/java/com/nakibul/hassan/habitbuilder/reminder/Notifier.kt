@@ -19,6 +19,7 @@ import com.nakibul.hassan.habitbuilder.ui.component.minutesText
 import com.nakibul.hassan.habitbuilder.ui.component.progressText
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.LocalDate
+import java.time.ZoneId
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -68,6 +69,8 @@ class Notifier @Inject constructor(@ApplicationContext private val context: Cont
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
                 .setContentIntent(open)
                 .setAutoCancel(true)
+                // The day is over at midnight, and so is its reminder.
+                .setTimeoutAfter((date.plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli() - System.currentTimeMillis()).coerceAtLeast(1_000))
                 .addAction(0, finish, action(ReminderReceiver.DONE, habit, date))
                 .addAction(0, "Snooze ${minutesText(snoozeMinutes)}", action(ReminderReceiver.SNOOZE, habit, date))
                 .addAction(0, "Skip", action(ReminderReceiver.SKIP, habit, date))

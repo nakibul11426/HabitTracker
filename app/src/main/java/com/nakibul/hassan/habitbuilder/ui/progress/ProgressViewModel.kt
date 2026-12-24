@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.nakibul.hassan.habitbuilder.data.HabitRepository
 import com.nakibul.hassan.habitbuilder.domain.HabitHistory
 import com.nakibul.hassan.habitbuilder.domain.TimeSource
+import com.nakibul.hassan.habitbuilder.domain.canMark
 import com.nakibul.hassan.habitbuilder.domain.finished
 import com.nakibul.hassan.habitbuilder.domain.skipped
 import com.nakibul.hassan.habitbuilder.ui.component.dateText
@@ -34,8 +35,10 @@ class ProgressViewModel @Inject constructor(
     private val _undo = MutableStateFlow<Undo?>(null)
     val undo: StateFlow<Undo?> = _undo.asStateFlow()
 
-    /** Marks a day done, or clears it. For days the user forgot to check in. */
-    fun toggle(h: HabitHistory, date: LocalDate) = viewModelScope.launch {
+    /** Marks today done, or clears it. */
+    fun toggleToday(h: HabitHistory) = viewModelScope.launch {
+        val date = time.today()
+        if (!h.canMark(date, date)) return@launch
         val old = h.logs[date]
         val next = if (old?.done == true) null else h.habit.finished(date)
         repository.setDay(h.habit.id, date, next)
