@@ -4,6 +4,19 @@ A simple Android habit tracker. No account, no internet, no backend: everything 
 
 Kotlin, Jetpack Compose, Room, DataStore, Hilt. Android 8 (API 26) and newer.
 
+## Download
+
+**[Download HabitBuilder.apk](https://github.com/nakibul11426/HabitTracker/raw/main/download/HabitBuilder.apk)** (about 3 MB, Android 8 or newer)
+
+1. Open this page on your Android phone and tap the link above.
+2. Open the downloaded file. If the phone asks, allow your browser to install apps.
+3. Tap Install. Android may warn you because the app is not from the Play Store.
+
+This is an early test version. To update, install the new file over the old one, and your habits stay. If a later version
+asks you to uninstall first, save your habits with Settings > Export backup, then import them again.
+
+## About
+
 - Plan and rules: [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md)
 - Design: [design/](design/)
 - Font and icon licences: [licenses/](licenses/)
@@ -101,12 +114,17 @@ Open the folder in Android Studio, or use a terminal with `JAVA_HOME` set to And
 
 ## Signed release
 
-Create a key in Android Studio (Build > Generate Signed App Bundle), keep it safe and backed up, then add
-`keystore.properties` in this folder. Git ignores it.
+Run this once. It asks for a password, makes the key in Documents/HabitBuilder-key and writes `keystore.properties`,
+which Git ignores. Back up the key and the password: without them, people who installed the app can't get updates.
+
+    powershell -ExecutionPolicy Bypass -File tools\make-key.ps1
+
+To use a key you already have, write `keystore.properties` in this folder yourself:
 
     storeFile=C:/path/to/your-key.jks
     storePassword=...
     keyAlias=...
     keyPassword=...
 
+    ./gradlew :app:assembleRelease              # APK to share, copy it to download/HabitBuilder.apk
     ./gradlew :app:bundleRelease                # file for Google Play
