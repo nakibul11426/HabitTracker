@@ -43,8 +43,10 @@ import com.nakibul.hassan.habitbuilder.ui.component.RadioMark
 import com.nakibul.hassan.habitbuilder.ui.component.ScreenBackground
 import com.nakibul.hassan.habitbuilder.ui.component.ScreenTitle
 import com.nakibul.hassan.habitbuilder.ui.component.SectionTitle
+import com.nakibul.hassan.habitbuilder.ui.component.SwitchRow
 import com.nakibul.hassan.habitbuilder.ui.component.UndoToast
 import com.nakibul.hassan.habitbuilder.ui.component.dateText
+import com.nakibul.hassan.habitbuilder.ui.component.habitIcon
 import com.nakibul.hassan.habitbuilder.ui.theme.HabitTheme
 import com.nakibul.hassan.habitbuilder.ui.theme.Orange
 
@@ -95,6 +97,10 @@ fun SettingsScreen(
                 AppIcons.Phone, c.violet, "Home screen widget",
                 if (canPin) "Mark habits without opening the app" else "Hold your home screen, then choose Widgets",
                 onClick = if (canPin) ({ widgets.requestPinAppWidget(ComponentName(context, HabitWidgetReceiver::class.java), null, null) }) else null,
+            )
+            SwitchRow(
+                habitIcon("plant"), c.mint, "Pip, your guide", "Tips, a small party and a face in reminders", s.settings.guide,
+                { on -> viewModel.change { copy(guide = on) } },
             )
             SectionTitle("Your data", Modifier.padding(top = 14.dp, bottom = 4.dp))
             CardRow(AppIcons.Upload, c.mint, "Export backup", "Save a copy of your habits", onClick = { runCatching { save.launch(viewModel.backupName()) } })

@@ -28,7 +28,7 @@ class BackupTest {
     ).build()
     private val repo = HabitRepository(db)
     private val today = LocalDate.of(2026, 10, 25)
-    private val settings = AppSettings(ThemeChoice.DARK, false, QuietHours(true, LocalTime.of(21, 5), LocalTime.of(6, 0)), 30, false)
+    private val settings = AppSettings(ThemeChoice.DARK, false, QuietHours(true, LocalTime.of(21, 5), LocalTime.of(6, 0)), 30, false, guide = false)
 
     @After fun close() = db.close()
 

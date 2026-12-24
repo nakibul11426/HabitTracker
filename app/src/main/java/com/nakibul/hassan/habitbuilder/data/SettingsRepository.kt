@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import javax.inject.Inject
@@ -32,6 +33,8 @@ data class AppSettings(
     val quiet: QuietHours = QuietHours(false, LocalTime.of(22, 0), LocalTime.of(7, 0)),
     val snoozeMinutes: Int = 15,
     val skipFinished: Boolean = true,
+    /** Pip, the guide. */
+    val guide: Boolean = true,
 )
 
 private val Context.store: DataStore<Preferences> by preferencesDataStore(
@@ -56,6 +59,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext context: Contex
             p[QuietEnd] = s.quiet.end.toString()
             p[Snooze] = s.snoozeMinutes
             p[SkipFinished] = s.skipFinished
+            p[Guide] = s.guide
         }
     }
 
@@ -88,6 +92,16 @@ class SettingsRepository @Inject constructor(@ApplicationContext context: Contex
         store.edit { it[WelcomeDone] = true }
     }
 
+    /** True the first time it is asked on [today], so the celebration comes once a day. */
+    suspend fun claimParty(today: LocalDate): Boolean {
+        var first = false
+        store.edit { p ->
+            first = p[PartyDay] != today.toString()
+            p[PartyDay] = today.toString()
+        }
+        return first
+    }
+
     private fun Preferences.read(): AppSettings {
         val d = AppSettings()
         return AppSettings(
@@ -100,6 +114,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext context: Contex
             ),
             snoozeMinutes = this[Snooze] ?: d.snoozeMinutes,
             skipFinished = this[SkipFinished] ?: d.skipFinished,
+            guide = this[Guide] ?: d.guide,
         )
     }
 
@@ -111,6 +126,8 @@ class SettingsRepository @Inject constructor(@ApplicationContext context: Contex
         val QuietEnd = stringPreferencesKey("quiet_end")
         val Snooze = intPreferencesKey("snooze_minutes")
         val SkipFinished = booleanPreferencesKey("skip_finished")
+        val Guide = booleanPreferencesKey("guide")
+        val PartyDay = stringPreferencesKey("party_day")
         val Mutes = stringSetPreferencesKey("mutes")
         val FollowUps = stringSetPreferencesKey("follow_ups")
         val WelcomeDone = booleanPreferencesKey("welcome_done")

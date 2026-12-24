@@ -38,12 +38,17 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nakibul.hassan.habitbuilder.domain.GRACE_HOUR
+import com.nakibul.hassan.habitbuilder.domain.Growth
+import com.nakibul.hassan.habitbuilder.domain.Mood
 import com.nakibul.hassan.habitbuilder.ui.component.AppIcons
 import com.nakibul.hassan.habitbuilder.ui.component.CardRow
 import com.nakibul.hassan.habitbuilder.ui.component.CardShape
+import com.nakibul.hassan.habitbuilder.ui.component.CelebrationDialog
 import com.nakibul.hassan.habitbuilder.ui.component.CircleButton
 import com.nakibul.hassan.habitbuilder.ui.component.DayName
+import com.nakibul.hassan.habitbuilder.ui.component.GuideRow
 import com.nakibul.hassan.habitbuilder.ui.component.PillButton
+import com.nakibul.hassan.habitbuilder.ui.component.Pip
 import com.nakibul.hassan.habitbuilder.ui.component.ScreenBackground
 import com.nakibul.hassan.habitbuilder.ui.component.ScreenTitle
 import com.nakibul.hassan.habitbuilder.ui.component.SectionTitle
@@ -70,9 +75,12 @@ fun TodayScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val undo by viewModel.undo.collectAsStateWithLifecycle()
+    val party by viewModel.party.collectAsStateWithLifecycle()
     ScreenBackground(accentTop = if (state?.noHabits == false) 470.dp else null) {
-        state?.let { TodayContent(it, padding, viewModel::select, viewModel::tap, viewModel::add, onCreate, onOpenHabit) }
-        UndoToast(undo?.message, undo, viewModel::undo, viewModel::dismissUndo, padding)
+        state?.let { TodayContent(it, padding, viewModel::select, viewModel::tap, viewModel::add, viewModel::hideGuide, onCreate, onOpenHabit) }
+        // Undo waits until the party is closed.
+        if (party == null) UndoToast(undo?.message, undo, viewModel::undo, viewModel::dismissUndo, padding)
+        party?.let { CelebrationDialog(it, viewModel::closeParty) }
     }
 }
 
@@ -83,6 +91,7 @@ private fun TodayContent(
     onSelect: (LocalDate) -> Unit,
     onTap: (HabitRow, LocalDate) -> Unit,
     onAdd: (Preset) -> Unit,
+    onHideGuide: () -> Unit,
     onCreate: () -> Unit,
     onOpenHabit: (Long) -> Unit,
 ) {
@@ -99,7 +108,7 @@ private fun TodayContent(
         }
         item("week") { WeekStrip(state, onSelect) }
         if (state.noHabits) {
-            item("first") { FirstHabitIntro(onCreate) }
+            item("first") { FirstHabitIntro(state.guide, onCreate) }
             items(FirstHabits, key = { it.name }) { p ->
                 CardRow(
                     habitIcon(p.icon), habitTone(p.icon), p.name, p.intro, onClick = { onAdd(p) },
@@ -108,6 +117,11 @@ private fun TodayContent(
             }
             item("own") { PillButton("See all habits", onCreate, Modifier.fillMaxWidth().padding(top = 4.dp)) }
         } else {
+            state.say?.let { say ->
+                item("guide") {
+                    GuideRow(say, state.growth, state.rows.count { it.log?.done == true }, onHideGuide, Modifier.padding(top = 8.dp))
+                }
+            }
             if (state.selected == state.today && state.open != null && state.forgotten > 0) item("forgotten") {
                 CardRow(
                     AppIcons.Clock, c.yellow, "Forgot yesterday?",
@@ -194,10 +208,11 @@ private fun WeekStrip(state: TodayState, onSelect: (LocalDate) -> Unit) {
 }
 
 @Composable
-private fun FirstHabitIntro(onCreate: () -> Unit) {
+private fun FirstHabitIntro(guide: Boolean, onCreate: () -> Unit) {
     val c = HabitTheme.colors
     Column(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(112.dp).background(c.ringOuter, CircleShape), contentAlignment = Alignment.Center) {
+        if (guide) Pip(Mood.HELLO, Growth.SEED, 140.dp)
+        else Box(Modifier.size(112.dp).background(c.ringOuter, CircleShape), contentAlignment = Alignment.Center) {
             Box(Modifier.size(84.dp).background(c.ringInner, CircleShape))
             CircleButton(AppIcons.Plus, "Create a habit", onCreate, size = 56.dp, iconSize = 28.dp, container = Orange, content = Ink)
         }

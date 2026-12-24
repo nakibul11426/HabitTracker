@@ -51,7 +51,7 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(bars, bars)
             }
             LaunchedEffect(choice) { applyToStartScreen(choice) }
-            HabitBuilderTheme(dark) { AppRoot(skipWelcome, { lifecycleScope.launch { settings.finishWelcome() } }) }
+            HabitBuilderTheme(dark) { AppRoot(skipWelcome) }
         }
     }
 

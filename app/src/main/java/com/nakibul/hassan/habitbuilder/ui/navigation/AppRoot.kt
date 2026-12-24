@@ -60,16 +60,13 @@ private val Tabs = listOf(
 )
 
 @Composable
-fun AppRoot(skipWelcome: Boolean, onWelcomeDone: () -> Unit) {
+fun AppRoot(skipWelcome: Boolean) {
     val nav = rememberNavController()
     val back: () -> Unit = { nav.popBackStack() }
     val start: Any = remember { if (skipWelcome) MainRoute else WelcomeRoute }
     NavHost(nav, start) {
         composable<WelcomeRoute> {
-            WelcomeScreen {
-                onWelcomeDone()
-                nav.navigate(MainRoute) { popUpTo<WelcomeRoute> { inclusive = true } }
-            }
+            WelcomeScreen({ nav.navigate(MainRoute) { popUpTo<WelcomeRoute> { inclusive = true } } })
         }
         composable<LibraryRoute> {
             HabitLibraryScreen(back) { name -> nav.navigate(FormRoute(preset = name)) { launchSingleTop = true } }

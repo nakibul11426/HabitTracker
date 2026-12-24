@@ -12,7 +12,7 @@ Kotlin, Jetpack Compose, Room, DataStore, Hilt. Android 8 (API 26) and newer.
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/welcome.png" width="190" alt="Walkthrough screen in the app"><br>Walkthrough</td>
+    <td align="center"><img src="docs/screenshots/welcome.png" width="190" alt="Welcome screen in the app"><br>Welcome</td>
     <td align="center"><img src="docs/screenshots/today.png" width="190" alt="Today screen in the app"><br>Today</td>
     <td align="center"><img src="docs/screenshots/today-dark.png" width="190" alt="Today, dark screen in the app"><br>Today, dark</td>
     <td align="center"><img src="docs/screenshots/library.png" width="190" alt="Habit library screen in the app"><br>Habit library</td>
@@ -27,13 +27,14 @@ Kotlin, Jetpack Compose, Room, DataStore, Hilt. Android 8 (API 26) and newer.
     <td align="center"><img src="docs/screenshots/forgot.png" width="190" alt="Forgot yesterday? screen in the app"><br>Forgot yesterday?</td>
     <td align="center"><img src="docs/screenshots/yesterday.png" width="190" alt="Yesterday, until noon screen in the app"><br>Yesterday, until noon</td>
     <td align="center"><img src="docs/screenshots/past-day.png" width="190" alt="An older day screen in the app"><br>An older day</td>
+    <td align="center"><img src="docs/screenshots/party.png" width="190" alt="All done party in the app"><br>All done, with Pip</td>
   </tr>
 </table>
 
 ## Design
 
 The design the app was built from. The app has since gained the walkthrough, the habit library, more icons, important
-habits, a widget and a new habit card, so some screens above look different.
+habits, a widget, a new habit card and Pip the guide, so some screens above look different.
 
 ### Light
 

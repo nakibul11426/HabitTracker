@@ -21,6 +21,8 @@ import com.nakibul.hassan.habitbuilder.domain.shouldRemind
 import com.nakibul.hassan.habitbuilder.domain.skipped
 import com.nakibul.hassan.habitbuilder.domain.tapped
 import com.nakibul.hassan.habitbuilder.domain.GoalType
+import com.nakibul.hassan.habitbuilder.domain.Growth
+import com.nakibul.hassan.habitbuilder.domain.goodDays
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.combine
@@ -61,6 +63,7 @@ class ReminderScheduler @Inject constructor(
         val now = time.now()
         val config = settings.current()
         val habits = repository.all()
+        val pip = if (config.guide) Growth.after(habits.goodDays()) else null
         val mutes = settings.mutes()
         val shown = mutableSetOf<Long>()
         val saved = settings.followUps()
@@ -74,7 +77,7 @@ class ReminderScheduler @Inject constructor(
             habits.filter { it.hadReminder(planned, now, mutes[it.habit.id]) }.forEach { h ->
                 if (config.quiet.contains(planned.toLocalTime())) return@forEach
                 if (!h.shouldRemind(date, config.skipFinished)) return@forEach
-                notifier.show(h, date, config.snoozeMinutes)
+                notifier.show(h, date, config.snoozeMinutes, pip)
                 shown += h.habit.id
                 if (h.habit.remindAgain && h.habit.repeatMinutes == 0 && h.logs[date]?.done != true) {
                     followUps.removeAll { it.habitId == h.habit.id && !it.snoozed }
@@ -89,7 +92,7 @@ class ReminderScheduler @Inject constructor(
         due.filterNot { it.isStale(instant) }.forEach { f ->
             val h = habits.first { it.habit.id == f.habitId }
             if (config.remindersOn && f.habitId !in shown && h.wantsFollowUp(f, now, config)) {
-                notifier.show(h, f.date, config.snoozeMinutes)
+                notifier.show(h, f.date, config.snoozeMinutes, pip)
                 shown += f.habitId
             }
         }

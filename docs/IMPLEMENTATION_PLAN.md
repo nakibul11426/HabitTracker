@@ -113,13 +113,14 @@ Each phase ends with a working app and passing tests.
 
 ### Added after the first phone test
 
-- **Walkthrough and splash.** Three pages, shown once. The original Figma had a Welcome Screen that the first build missed. "Delete all data" does not bring the pages back.
+- **Welcome and splash.** Three pages with Pip, shown once. The original Figma had a Welcome Screen that the first build missed. "Delete all data" does not bring the pages back.
 - **Habit library.** The + button opens ready-made habits in eight groups, with "Create your own" on top. The list is in `Presets.kt`.
 - **66 habit icons** from Tabler Icons, in `HabitIcons.kt`. A typed name picks a fitting icon until the user chooses one. Icon keys are saved with habits, so never rename them.
 - **Important habits** repeat every 5, 10, 15 or 30 minutes until Done or Skip, for up to 2 hours after each reminder time and never past midnight. Quiet hours still apply. Snooze holds repeats back, and so does "Add 1" on a Count habit until the next reminder time.
 - **Snoozes and second reminders** are saved in DataStore (`FollowUp.kt`), so a restart does not lose them. One missed while the phone was off is shown up to 2 hours late.
 - **Habit card** shows progress, reminder time, this week and the streak (`HabitCard.kt`). Font options are in `design/font-options.png`.
 - **Home screen widget** built with Glance (`widget/`). It shows today's habits with a button for each, and is redrawn when data changes and at midnight. Glance brings in WorkManager, which needs its own rules in `proguard-rules.pro`. Test the widget in a release build too.
+- **Pip, the guide.** An original plant pot, drawn in code (`Pip.kt`), with its words and rules in `domain/Guide.kt`. It welcomes new people and helps to pick a first habit, says one line on Today, celebrates once a day, and appears in reminders. The plant grows at 3, 7, 21 and 30 days with at least one habit done, and never shrinks for a missed day. Pip never blames, never sends extra notifications, and can be hidden. Sketches are in `design/guide-character.png`.
 - The database is version 2 (`repeatMinutes`), with an automatic migration from version 1. Old backup files still open.
 
 ## 5. If iPhone is needed

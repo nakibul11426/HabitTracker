@@ -4,14 +4,14 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -24,91 +24,95 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.nakibul.hassan.habitbuilder.domain.Growth
+import com.nakibul.hassan.habitbuilder.domain.Mood
 import com.nakibul.hassan.habitbuilder.ui.component.AppIcons
-import com.nakibul.hassan.habitbuilder.ui.component.Badge
+import com.nakibul.hassan.habitbuilder.ui.component.CardRow
+import com.nakibul.hassan.habitbuilder.ui.component.CardShape
 import com.nakibul.hassan.habitbuilder.ui.component.PillButton
+import com.nakibul.hassan.habitbuilder.ui.component.Pip
+import com.nakibul.hassan.habitbuilder.ui.component.RadioMark
 import com.nakibul.hassan.habitbuilder.ui.component.ScreenBackground
 import com.nakibul.hassan.habitbuilder.ui.component.ScreenPadding
-import com.nakibul.hassan.habitbuilder.ui.component.SectionTitle
 import com.nakibul.hassan.habitbuilder.ui.component.habitIcon
 import com.nakibul.hassan.habitbuilder.ui.component.habitTone
+import com.nakibul.hassan.habitbuilder.ui.habitform.presetNamed
 import com.nakibul.hassan.habitbuilder.ui.theme.HabitTheme
-import com.nakibul.hassan.habitbuilder.ui.theme.Ink
 import com.nakibul.hassan.habitbuilder.ui.theme.Orange
+import com.nakibul.hassan.habitbuilder.ui.theme.Tone
 import kotlinx.coroutines.launch
 
-private class Page(val title: String, val text: String, val picture: @Composable BoxScope.() -> Unit)
+private const val PAGES = 3
+private val Ideas = listOf("Prayer", "Walk", "Drink water", "Sleep on time", "Family time").mapNotNull(::presetNamed)
 
-private val Pages = listOf(
-    Page("Small habits,\nbig change", "Pick from ready-made habits like prayer, sleep, a walk or time with family. Or create your own.") {
-        Rings(AppIcons.Check)
-        Bubble("pray", "Prayer", Modifier.align(Alignment.TopStart).padding(top = 18.dp))
-        Bubble("walk", "Walk", Modifier.align(Alignment.TopEnd).padding(top = 64.dp))
-        Bubble("bed", "Sleep on time", Modifier.align(Alignment.BottomStart).padding(bottom = 46.dp))
-        Bubble("family", "Family time", Modifier.align(Alignment.BottomEnd).padding(bottom = 4.dp))
-    },
-    Page("Watch your\nstreak grow", "One tap marks a habit done. Your calendar shows every good day, and days off never break your streak.") {
-        Rings(AppIcons.Flame)
-        Week(Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp))
-    },
-    Page("Reminders that\ncare", "Get a nudge at the right time. For important habits, like medicine, we keep reminding you until it’s done.") {
-        Rings(AppIcons.BellRinging)
-        Bubble("pill", "Medicine · 8:00 AM", Modifier.align(Alignment.TopStart).padding(top = 24.dp))
-        Bubble("pill", "Again · 8:10 AM", Modifier.align(Alignment.BottomEnd).padding(bottom = 18.dp))
-    },
-)
-
-/** Three short pages, shown once when the app is new. */
+/** Pip says hello, explains the app and helps to pick the first habit. Shown once when the app is new. */
 @Composable
-fun WelcomeScreen(onDone: () -> Unit) {
+fun WelcomeScreen(onDone: () -> Unit, viewModel: WelcomeViewModel = hiltViewModel()) {
     val c = HabitTheme.colors
-    val pager = rememberPagerState { Pages.size }
+    val pager = rememberPagerState { PAGES }
     val scope = rememberCoroutineScope()
-    val last = pager.currentPage == Pages.lastIndex
+    var picked by rememberSaveable { mutableStateOf<String?>(null) }
+    val last = pager.currentPage == PAGES - 1
+    val finish = { name: String? ->
+        viewModel.finish(name?.let(::presetNamed))
+        onDone()
+    }
     BackHandler(enabled = pager.currentPage > 0) { scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } }
     ScreenBackground {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-            HorizontalPager(pager, Modifier.weight(1f)) { i ->
-                val page = Pages[i]
-                Column(
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = ScreenPadding).padding(top = 64.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Box(
-                        Modifier.widthIn(max = 420.dp).fillMaxWidth().height(290.dp).clearAndSetSemantics { },
-                        contentAlignment = Alignment.Center, content = page.picture,
-                    )
-                    SectionTitle(
-                        page.title, Modifier.padding(top = 36.dp),
-                        MaterialTheme.typography.headlineLarge.copy(textAlign = TextAlign.Center),
-                    )
-                    Text(
-                        page.text, Modifier.widthIn(max = 330.dp).padding(top = 14.dp, bottom = 16.dp),
-                        style = MaterialTheme.typography.bodyMedium, color = c.muted, textAlign = TextAlign.Center,
-                    )
+            HorizontalPager(pager, Modifier.weight(1f)) { page ->
+                when (page) {
+                    0 -> GuidePage("Hi, I’m Pip!", Mood.HELLO, Growth.SPROUT, 230.dp) {
+                        Line("I’ll help you build small habits, one day at a time.")
+                    }
+                    1 -> GuidePage("Keep a habit, and I grow", Mood.HAPPY, Growth.LEAVES, 170.dp) {
+                        Help(AppIcons.Check, c.peach, "One tap", "Mark a habit when it’s done")
+                        Help(AppIcons.Flame, c.yellow, "Watch us grow", "Days off never break your streak")
+                        Help(AppIcons.BellRinging, c.violet, "Reminders that care", "Important ones wait until it’s done")
+                    }
+                    else -> GuidePage("What would you like to do more of?", Mood.HELLO, Growth.SPROUT, 130.dp) {
+                        Ideas.forEach { p ->
+                            val on = p.name == picked
+                            CardRow(
+                                habitIcon(p.icon), habitTone(p.icon), p.name, p.intro,
+                                Modifier.border(2.dp, if (on) Orange else Color.Transparent, CardShape).semantics { selected = on },
+                                onClick = { picked = if (on) null else p.name }, trailing = { RadioMark(on) },
+                            )
+                        }
+                    }
                 }
             }
             Row(
-                Modifier.padding(vertical = 14.dp).clearAndSetSemantics { contentDescription = "Page ${pager.currentPage + 1} of ${Pages.size}" },
+                Modifier.padding(vertical = 14.dp).clearAndSetSemantics { contentDescription = "Page ${pager.currentPage + 1} of $PAGES" },
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Pages.indices.forEach { i ->
+                repeat(PAGES) { i ->
                     val on = i == pager.currentPage
                     val width: Dp by animateDpAsState(if (on) 26.dp else 8.dp, label = "dot")
                     val color by animateColorAsState(if (on) Orange else c.switchOff, label = "dot colour")
@@ -116,54 +120,48 @@ fun WelcomeScreen(onDone: () -> Unit) {
                 }
             }
             PillButton(
-                if (last) "Get started" else "Next",
-                { if (last) onDone() else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
-                Modifier.fillMaxWidth().padding(horizontal = ScreenPadding),
+                if (!last) "Next" else picked?.let { "Start with $it" } ?: "Pick one to start",
+                { if (last) finish(picked) else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
+                Modifier.fillMaxWidth().padding(horizontal = ScreenPadding), enabled = !last || picked != null,
             )
             Box(Modifier.heightIn(min = 56.dp), contentAlignment = Alignment.Center) {
-                if (last) Text("No account. Your habits stay on this phone.", style = MaterialTheme.typography.bodySmall, color = c.muted)
-                else TextButton(onDone) { Text("Skip", style = MaterialTheme.typography.labelLarge, color = c.text) }
+                TextButton({ finish(null) }) {
+                    Text(if (last) "I’ll choose later" else "Skip", style = MaterialTheme.typography.labelLarge, color = c.text)
+                }
             }
         }
     }
 }
 
 @Composable
-private fun Rings(icon: ImageVector) {
+private fun GuidePage(says: String, mood: Mood, growth: Growth, pip: Dp, content: @Composable ColumnScope.() -> Unit) {
     val c = HabitTheme.colors
-    Box(Modifier.size(250.dp).background(c.ringOuter, CircleShape), contentAlignment = Alignment.Center) {
-        Box(Modifier.size(186.dp).background(c.ringInner, CircleShape))
-        Box(Modifier.size(118.dp).background(Orange, CircleShape), contentAlignment = Alignment.Center) {
-            Icon(icon, null, Modifier.size(58.dp), tint = Ink)
-        }
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = ScreenPadding).padding(top = 40.dp, bottom = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            says,
+            Modifier.widthIn(max = 420.dp)
+                .drawBehind {
+                    val s = 16.dp.toPx()
+                    rotate(45f, Offset(size.width / 2, size.height)) { drawRect(c.card, Offset(size.width / 2 - s / 2, size.height - s / 2), Size(s, s)) }
+                }
+                .background(c.card, RoundedCornerShape(24.dp)).padding(horizontal = 24.dp, vertical = 16.dp).semantics { heading() },
+            style = MaterialTheme.typography.headlineSmall, color = c.text, textAlign = TextAlign.Center,
+        )
+        Pip(mood, growth, pip, Modifier.padding(top = 10.dp, bottom = 10.dp))
+        content()
     }
 }
 
 @Composable
-private fun Bubble(icon: String, text: String, modifier: Modifier) {
-    val c = HabitTheme.colors
-    Row(
-        modifier.shadow(3.dp, RoundedCornerShape(26.dp)).background(c.card, RoundedCornerShape(26.dp))
-            .padding(start = 8.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Badge(habitIcon(icon), habitTone(icon), size = 36.dp)
-        Text(text, style = MaterialTheme.typography.labelMedium, color = c.text, maxLines = 1)
-    }
-}
+private fun Line(text: String) = Text(
+    text, Modifier.widthIn(max = 320.dp).padding(top = 6.dp),
+    style = MaterialTheme.typography.bodyLarge, color = HabitTheme.colors.muted, textAlign = TextAlign.Center,
+)
 
 @Composable
-private fun Week(modifier: Modifier) {
-    val c = HabitTheme.colors
-    Row(
-        modifier.shadow(3.dp, RoundedCornerShape(26.dp)).background(c.card, RoundedCornerShape(26.dp)).padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp),
-    ) {
-        repeat(5) {
-            Box(Modifier.size(28.dp).background(Orange, CircleShape), contentAlignment = Alignment.Center) {
-                Icon(AppIcons.Check, null, Modifier.size(15.dp), tint = Ink)
-            }
-        }
-        Text("5 days", Modifier.padding(start = 4.dp, end = 4.dp), style = MaterialTheme.typography.titleSmall, color = c.streak, maxLines = 1)
-    }
-}
+private fun Help(
+    icon: ImageVector, tone: Tone, title: String, text: String,
+) = CardRow(icon, tone, title, text, trailing = {})

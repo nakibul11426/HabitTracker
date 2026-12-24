@@ -4,12 +4,18 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nakibul.hassan.habitbuilder.data.HabitRepository
 import com.nakibul.hassan.habitbuilder.data.SettingsRepository
+import com.nakibul.hassan.habitbuilder.domain.Celebration
 import com.nakibul.hassan.habitbuilder.domain.DayState
+import com.nakibul.hassan.habitbuilder.domain.Growth
 import com.nakibul.hassan.habitbuilder.domain.Habit
 import com.nakibul.hassan.habitbuilder.domain.HabitHistory
 import com.nakibul.hassan.habitbuilder.domain.HabitLog
+import com.nakibul.hassan.habitbuilder.domain.Say
 import com.nakibul.hassan.habitbuilder.domain.TimeSource
 import com.nakibul.hassan.habitbuilder.domain.canMark
+import com.nakibul.hassan.habitbuilder.domain.celebration
+import com.nakibul.hassan.habitbuilder.domain.goodDays
+import com.nakibul.hassan.habitbuilder.domain.guideSay
 import com.nakibul.hassan.habitbuilder.domain.stateOn
 import com.nakibul.hassan.habitbuilder.domain.streak
 import com.nakibul.hassan.habitbuilder.domain.tapped
@@ -47,6 +53,10 @@ data class TodayState(
     /** Yesterday while it can still be marked, and how many habits are waiting there. */
     val open: LocalDate?,
     val forgotten: Int,
+    /** What Pip says today. Null when Pip is hidden or another day is open. */
+    val say: Say?,
+    val guide: Boolean,
+    val growth: Growth,
 ) {
     val canMark get() = selected == today || selected == open
 }
@@ -57,13 +67,15 @@ data class Undo(val message: String, val action: suspend () -> Unit)
 @HiltViewModel
 class TodayViewModel @Inject constructor(
     private val repository: HabitRepository,
-    settings: SettingsRepository,
+    private val settings: SettingsRepository,
     private val time: TimeSource,
 ) : ViewModel() {
     /** Null means "today", so the screen moves on by itself at midnight. */
     private val picked = MutableStateFlow<LocalDate?>(null)
     private val _undo = MutableStateFlow<Undo?>(null)
     val undo: StateFlow<Undo?> = _undo.asStateFlow()
+    private val _party = MutableStateFlow<Celebration?>(null)
+    val party: StateFlow<Celebration?> = _party.asStateFlow()
 
     val state: StateFlow<TodayState?> = combine(repository.habits, time.days, picked, settings.settings) { all, day, pick, config ->
         val today = day.today
@@ -89,6 +101,9 @@ class TodayViewModel @Inject constructor(
             pausedCount = all.count { !it.habit.archived && it.paused },
             open = day.open,
             forgotten = day.open?.let { d -> all.count { it.canMark(d, today, d) && it.stateOn(d, today) == DayState.MISSED } } ?: 0,
+            say = if (config.guide && selected == today) guideSay(all.filter { it.isListed(today) }, today, time.now().hour) else null,
+            guide = config.guide,
+            growth = Growth.after(all.goodDays()),
             beforeHabits = all.filter { !it.habit.archived }.all { it.habit.createdOn > selected },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -109,12 +124,23 @@ class TodayViewModel @Inject constructor(
             else -> "${row.habit.name}: ${progressText(row.habit, next)}"
         }
         _undo.value = Undo(message) { repository.setDay(row.habit.id, date, row.log) }
+        if (date == day.today && next?.done == true && settings.current().guide) {
+            val party = celebration(repository.all(), day.today, day.open)
+            if (party != null && settings.claimParty(day.today)) _party.value = party
+        }
     }
 
     fun add(preset: Preset) = viewModelScope.launch {
         val today = time.today()
         val id = repository.save(preset.toHabit(today), today)
         _undo.value = Undo("${preset.name} added") { repository.delete(id) }
+    }
+
+    fun closeParty() { _party.value = null }
+
+    fun hideGuide() = viewModelScope.launch {
+        settings.update { copy(guide = false) }
+        _undo.value = Undo("Pip is hidden. Settings brings it back") { settings.update { copy(guide = true) } }
     }
 
     fun undo() {

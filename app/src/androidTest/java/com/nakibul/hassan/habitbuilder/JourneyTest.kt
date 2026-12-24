@@ -37,16 +37,29 @@ class JourneyTest {
     private fun see(text: String) = rule.waitUntilAtLeastOneExists(hasText(text), 10_000)
     private fun gone(text: String) = rule.waitUntilDoesNotExist(hasText(text), 10_000)
 
+    /** The party comes once a day, so it depends on what was tested before. */
+    private fun closeParty() {
+        val shown = runCatching { rule.waitUntilAtLeastOneExists(hasText("Nice!"), 3_000) }.isSuccess
+        if (shown) tap("Nice!")
+    }
+
     @Test fun addCheckInUndoEditPauseAndDelete() {
         rule.waitUntil(10_000) {
             rule.onAllNodes(hasText("Skip") or hasText("Today")).fetchSemanticsNodes().isNotEmpty()
         }
         if (rule.onAllNodes(hasText("Skip")).fetchSemanticsNodes().isNotEmpty()) {
-            see("Small habits,\nbig change")
+            see("Hi, I’m Pip!")
             tap("Next")
-            see("Watch your\nstreak grow")
+            see("Keep a habit, and I grow")
             tap("Next")
-            tap("Get started")
+            see("Pick one to start")
+            tap("Walk")
+            tap("Start with Walk")
+            // The habit picked with Pip is there.
+            tapIcon("Walk done")
+            see("All done today!")
+            tap("Nice!")
+            see("1 of 1 done")
         }
         tapIcon("Settings")
         tap("Delete all data")
@@ -62,6 +75,7 @@ class JourneyTest {
         tap("Save habit")
         see("0 of 1 done")
         tapIcon("Reading done")
+        closeParty()
         see("1 of 1 done")
         tap("Undo")
         see("0 of 1 done")

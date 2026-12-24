@@ -22,6 +22,8 @@ data class BackupFile(
 data class BackupSettings(
     val theme: String, val remindersOn: Boolean, val quietOn: Boolean, val quietStart: String, val quietEnd: String,
     val snoozeMinutes: Int, val skipFinished: Boolean,
+    // Older backups don’t have this.
+    val guide: Boolean = true,
 )
 
 @Serializable
@@ -67,7 +69,7 @@ object BackupCodec {
         BackupFile(
             APP, VERSION, today.toString(),
             with(settings) {
-                BackupSettings(theme.name, remindersOn, quiet.on, quiet.start.toString(), quiet.end.toString(), snoozeMinutes, skipFinished)
+                BackupSettings(theme.name, remindersOn, quiet.on, quiet.start.toString(), quiet.end.toString(), snoozeMinutes, skipFinished, guide)
             },
             habits.map { r ->
                 val h = r.habit
@@ -116,6 +118,6 @@ object BackupCodec {
 
     private fun toSettings(s: BackupSettings) = AppSettings(
         ThemeChoice.valueOf(s.theme), s.remindersOn, QuietHours(s.quietOn, LocalTime.parse(s.quietStart), LocalTime.parse(s.quietEnd)),
-        s.snoozeMinutes.also { require(it in 1..240) }, s.skipFinished,
+        s.snoozeMinutes.also { require(it in 1..240) }, s.skipFinished, s.guide,
     )
 }

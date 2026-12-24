@@ -12,10 +12,13 @@ import androidx.core.app.NotificationManagerCompat
 import com.nakibul.hassan.habitbuilder.MainActivity
 import com.nakibul.hassan.habitbuilder.R
 import com.nakibul.hassan.habitbuilder.domain.GoalType
+import com.nakibul.hassan.habitbuilder.domain.Growth
 import com.nakibul.hassan.habitbuilder.domain.Habit
 import com.nakibul.hassan.habitbuilder.domain.HabitHistory
+import com.nakibul.hassan.habitbuilder.domain.Mood
 import com.nakibul.hassan.habitbuilder.domain.streak
 import com.nakibul.hassan.habitbuilder.ui.component.minutesText
+import com.nakibul.hassan.habitbuilder.ui.component.pipBitmap
 import com.nakibul.hassan.habitbuilder.ui.component.progressText
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.LocalDate
@@ -27,11 +30,12 @@ const val REMINDER_CHANNEL = "reminders"
 
 fun defaultMessage(name: String) = if (name.isBlank()) "It’s time for your habit" else "It’s time: ${name.trim()}"
 
-private fun body(h: HabitHistory, date: LocalDate): String {
+private fun body(h: HabitHistory, date: LocalDate, guide: Boolean): String {
     val streak = h.streak(date).current
     val log = h.logs[date]
     return when {
         h.habit.goalType == GoalType.COUNT && log != null && log.value > 0 -> "${progressText(h.habit, log)} so far."
+        guide && h.habit.repeatMinutes > 0 -> "I’ll wait here until it’s done."
         streak > 1 -> "Keep your $streak-day streak going."
         h.habit.reason.isNotBlank() -> h.habit.reason
         else -> "A small step today is enough."
@@ -48,8 +52,9 @@ class Notifier @Inject constructor(@ApplicationContext private val context: Cont
         )
     }
 
+    /** [pip] is how far the guide has grown, or null when it is hidden. */
     @SuppressLint("MissingPermission") // Checked by areNotificationsEnabled.
-    fun show(h: HabitHistory, date: LocalDate, snoozeMinutes: Int) {
+    fun show(h: HabitHistory, date: LocalDate, snoozeMinutes: Int, pip: Growth?) {
         if (!manager.areNotificationsEnabled()) return
         val habit = h.habit
         val open = PendingIntent.getActivity(
@@ -63,7 +68,8 @@ class Notifier @Inject constructor(@ApplicationContext private val context: Cont
                 .setSmallIcon(R.drawable.ic_notification)
                 .setColor(context.getColor(R.color.brand_orange))
                 .setContentTitle(habit.reminderMessage.ifBlank { defaultMessage(habit.name) })
-                .setContentText(body(h, date))
+                .setContentText(body(h, date, pip != null))
+                .setLargeIcon(pip?.let { pipBitmap(Mood.HELLO, it) })
                 .setSubText(if (habit.repeatMinutes > 0) "Important" else null)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
