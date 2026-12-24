@@ -3,12 +3,13 @@ package com.nakibul.hassan.habitbuilder.ui.component
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.nakibul.hassan.habitbuilder.ui.theme.HabitColors
 import com.nakibul.hassan.habitbuilder.ui.theme.HabitTheme
 import com.nakibul.hassan.habitbuilder.ui.theme.Tone
 
 enum class IconTone { MINT, BLUE, PEACH, YELLOW, VIOLET, RED }
 
-class HabitIcon(val key: String, val label: String, val tone: IconTone, path: String) {
+class HabitIcon(val key: String, val label: String, val tone: IconTone, val path: String) {
     val image: ImageVector by lazy { lineIcon(key, path) }
 }
 
@@ -111,7 +112,9 @@ fun habitIcon(key: String): ImageVector = HabitIcons.get(key).image
 
 @Composable
 @ReadOnlyComposable
-fun habitTone(key: String): Tone = with(HabitTheme.colors) {
+fun habitTone(key: String): Tone = HabitTheme.colors.tone(key)
+
+fun HabitColors.tone(key: String): Tone =
     when (HabitIcons.get(key).tone) {
         IconTone.MINT -> mint
         IconTone.BLUE -> blue
@@ -120,4 +123,3 @@ fun habitTone(key: String): Tone = with(HabitTheme.colors) {
         IconTone.VIOLET -> violet
         IconTone.RED -> red
     }
-}

@@ -1,5 +1,10 @@
 package com.nakibul.hassan.habitbuilder.ui.settings
 
+import com.nakibul.hassan.habitbuilder.widget.HabitWidgetReceiver
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.remember
+import android.content.ComponentName
+import android.appwidget.AppWidgetManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.border
@@ -57,6 +62,8 @@ fun SettingsScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val notice by viewModel.notice.collectAsStateWithLifecycle()
     val pending by viewModel.pending.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val widgets = remember { AppWidgetManager.getInstance(context) }
     var themeSheet by rememberSaveable { mutableStateOf(false) }
     var askDelete by rememberSaveable { mutableStateOf(false) }
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
@@ -82,6 +89,12 @@ fun SettingsScreen(
             CardRow(
                 AppIcons.List, c.blue, "Manage habits",
                 "${s.habits.size - archived} active" + if (archived > 0) " · $archived archived" else "", onClick = onManage,
+            )
+            val canPin = remember { widgets.isRequestPinAppWidgetSupported }
+            CardRow(
+                AppIcons.Phone, c.violet, "Home screen widget",
+                if (canPin) "Mark habits without opening the app" else "Hold your home screen, then choose Widgets",
+                onClick = if (canPin) ({ widgets.requestPinAppWidget(ComponentName(context, HabitWidgetReceiver::class.java), null, null) }) else null,
             )
             SectionTitle("Your data", Modifier.padding(top = 14.dp, bottom = 4.dp))
             CardRow(AppIcons.Upload, c.mint, "Export backup", "Save a copy of your habits", onClick = { runCatching { save.launch(viewModel.backupName()) } })

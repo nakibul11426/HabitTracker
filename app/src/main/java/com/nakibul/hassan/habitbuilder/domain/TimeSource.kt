@@ -8,17 +8,22 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import javax.inject.Inject
 
+/** [open] is yesterday while it can still be marked, or null. */
+data class Day(val today: LocalDate, val open: LocalDate?)
+
 /** The only place that reads the clock, so tests can choose the date. */
 open class TimeSource @Inject constructor() {
     open fun now(): LocalDateTime = LocalDateTime.now()
 
     fun today(): LocalDate = now().toLocalDate()
 
-    /** Today's date. Changes at midnight, or when the phone's date changes, while the app is open. */
-    val days: Flow<LocalDate> = flow {
+    /** Changes at midnight, at noon, or when the phone's date changes, while the app is open. */
+    val days: Flow<Day> = flow {
         while (true) {
-            emit(today())
+            emit(day())
             delay(15_000)
         }
     }.distinctUntilChanged()
+
+    fun day(): Day = now().let { Day(it.toLocalDate(), openYesterday(it)) }
 }

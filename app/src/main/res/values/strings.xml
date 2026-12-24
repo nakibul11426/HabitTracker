@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">Habit Builder</string>
+    <string name="widget_name">Today’s habits</string>
+    <string name="widget_description">See today’s habits and mark them without opening the app.</string>
 </resources>

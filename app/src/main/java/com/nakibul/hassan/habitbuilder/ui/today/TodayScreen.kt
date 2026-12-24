@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -36,6 +37,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nakibul.hassan.habitbuilder.domain.GRACE_HOUR
 import com.nakibul.hassan.habitbuilder.ui.component.AppIcons
 import com.nakibul.hassan.habitbuilder.ui.component.CardRow
 import com.nakibul.hassan.habitbuilder.ui.component.CardShape
@@ -50,12 +52,14 @@ import com.nakibul.hassan.habitbuilder.ui.component.dateText
 import com.nakibul.hassan.habitbuilder.ui.component.habitIcon
 import com.nakibul.hassan.habitbuilder.ui.component.habitTone
 import com.nakibul.hassan.habitbuilder.ui.component.short
+import com.nakibul.hassan.habitbuilder.ui.component.timeText
 import com.nakibul.hassan.habitbuilder.ui.habitform.FirstHabits
 import com.nakibul.hassan.habitbuilder.ui.habitform.Preset
 import com.nakibul.hassan.habitbuilder.ui.theme.HabitTheme
 import com.nakibul.hassan.habitbuilder.ui.theme.Ink
 import com.nakibul.hassan.habitbuilder.ui.theme.Orange
 import java.time.LocalDate
+import java.time.LocalTime
 
 @Composable
 fun TodayScreen(
@@ -83,6 +87,7 @@ private fun TodayContent(
     onOpenHabit: (Long) -> Unit,
 ) {
     val c = HabitTheme.colors
+    val noon = timeText(LocalContext.current, LocalTime.of(GRACE_HOUR, 0))
     LazyColumn(Modifier.fillMaxSize().statusBarsPadding(), contentPadding = padding, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item("title") {
             val title = when (state.selected) {
@@ -103,6 +108,13 @@ private fun TodayContent(
             }
             item("own") { PillButton("See all habits", onCreate, Modifier.fillMaxWidth().padding(top = 4.dp)) }
         } else {
+            if (state.selected == state.today && state.open != null && state.forgotten > 0) item("forgotten") {
+                CardRow(
+                    AppIcons.Clock, c.yellow, "Forgot yesterday?",
+                    "${if (state.forgotten == 1) "1 habit" else "${state.forgotten} habits"} can still be marked until $noon",
+                    Modifier.padding(top = 8.dp), onClick = { onSelect(state.open) },
+                )
+            }
             item("heading") {
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     SectionTitle("My habits", Modifier.weight(1f))
@@ -114,7 +126,7 @@ private fun TodayContent(
             }
             if (state.selected != state.today && state.rows.isNotEmpty()) item("history") {
                 Text(
-                    "Habits can only be marked on the day itself.", Modifier.padding(bottom = 4.dp),
+                    if (state.canMark) "You can still mark yesterday until $noon." else "This day can’t be changed any more.", Modifier.padding(bottom = 4.dp),
                     style = MaterialTheme.typography.bodySmall, color = c.muted,
                 )
             }
@@ -135,7 +147,7 @@ private fun TodayContent(
                 }
             }
             items(state.rows, key = { it.habit.id }) { row ->
-                HabitCard(row, if (state.selected == state.today) ({ onTap(row, state.selected) }) else null, { onOpenHabit(row.habit.id) })
+                HabitCard(row, if (state.canMark) ({ onTap(row, state.selected) }) else null, { onOpenHabit(row.habit.id) })
             }
         }
     }

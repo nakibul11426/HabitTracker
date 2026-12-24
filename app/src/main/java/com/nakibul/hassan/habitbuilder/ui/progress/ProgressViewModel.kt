@@ -21,24 +21,24 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import javax.inject.Inject
 
-data class ProgressState(val today: LocalDate, val habits: List<HabitHistory>)
+data class ProgressState(val today: LocalDate, val open: LocalDate?, val habits: List<HabitHistory>)
 
 @HiltViewModel
 class ProgressViewModel @Inject constructor(
     private val repository: HabitRepository,
     private val time: TimeSource,
 ) : ViewModel() {
-    val state: StateFlow<ProgressState?> = combine(repository.habits, time.days) { all, today ->
-        ProgressState(today, all.filter { !it.habit.archived })
+    val state: StateFlow<ProgressState?> = combine(repository.habits, time.days) { all, day ->
+        ProgressState(day.today, day.open, all.filter { !it.habit.archived })
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private val _undo = MutableStateFlow<Undo?>(null)
     val undo: StateFlow<Undo?> = _undo.asStateFlow()
 
-    /** Marks today done, or clears it. */
-    fun toggleToday(h: HabitHistory) = viewModelScope.launch {
-        val date = time.today()
-        if (!h.canMark(date, date)) return@launch
+    /** Marks a day done, or clears it. Only today, and yesterday until noon. */
+    fun toggle(h: HabitHistory, date: LocalDate) = viewModelScope.launch {
+        val day = time.day()
+        if (!h.canMark(date, day.today, day.open)) return@launch
         val old = h.logs[date]
         val next = if (old?.done == true) null else h.habit.finished(date)
         repository.setDay(h.habit.id, date, next)

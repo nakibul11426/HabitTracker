@@ -9,6 +9,7 @@ import com.nakibul.hassan.habitbuilder.domain.Habit
 import com.nakibul.hassan.habitbuilder.domain.HabitHistory
 import com.nakibul.hassan.habitbuilder.domain.HabitLog
 import com.nakibul.hassan.habitbuilder.domain.TimeSource
+import com.nakibul.hassan.habitbuilder.domain.canMark
 import com.nakibul.hassan.habitbuilder.domain.stateOn
 import com.nakibul.hassan.habitbuilder.domain.streak
 import com.nakibul.hassan.habitbuilder.domain.tapped
@@ -43,7 +44,12 @@ data class TodayState(
     val noHabits: Boolean,
     val pausedCount: Int,
     val beforeHabits: Boolean,
-)
+    /** Yesterday while it can still be marked, and how many habits are waiting there. */
+    val open: LocalDate?,
+    val forgotten: Int,
+) {
+    val canMark get() = selected == today || selected == open
+}
 
 /** A message about the last change, with what is needed to undo it. */
 data class Undo(val message: String, val action: suspend () -> Unit)
@@ -59,25 +65,30 @@ class TodayViewModel @Inject constructor(
     private val _undo = MutableStateFlow<Undo?>(null)
     val undo: StateFlow<Undo?> = _undo.asStateFlow()
 
-    val state: StateFlow<TodayState?> = combine(repository.habits, time.days, picked, settings.settings) { all, today, pick, config ->
+    val state: StateFlow<TodayState?> = combine(repository.habits, time.days, picked, settings.settings) { all, day, pick, config ->
+        val today = day.today
         val sunday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.SUNDAY))
         val week = (0L..6L).map { sunday.plusDays(it) }
-        val selected = pick?.takeIf { it in week && it < today } ?: today
+        // On Sunday the strip starts a day early while Saturday can still be marked.
+        val strip = if (day.open == null || day.open in week) week else week.map { it.minusDays(1) }
+        val selected = pick?.takeIf { it in strip && it < today } ?: today
         TodayState(
             today = today,
             selected = selected,
-            week = week.map { day ->
-                val due = all.filter { it.isListed(day) }
-                WeekDay(day, day <= today && due.isNotEmpty() && due.all { it.logs[day]?.done == true })
+            week = strip.map { date ->
+                val due = all.filter { it.isListed(date) }
+                WeekDay(date, date <= today && due.isNotEmpty() && due.all { it.logs[date]?.done == true })
             },
             rows = all.filter { it.isListed(selected) }.map { h ->
                 HabitRow(
-                    h.habit, h.logs[selected], h.streak(today).current, week.map { h.stateOn(it, today) },
+                    h.habit, h.logs[selected], h.streak(today, day.open).current, week.map { h.stateOn(it, today) },
                     if (config.remindersOn && h.habit.remindersOn) h.habit.reminders.map { it.time }.sorted() else emptyList(),
                 )
             },
             noHabits = all.none { !it.habit.archived },
             pausedCount = all.count { !it.habit.archived && it.paused },
+            open = day.open,
+            forgotten = day.open?.let { d -> all.count { it.canMark(d, today, d) && it.stateOn(d, today) == DayState.MISSED } } ?: 0,
             beforeHabits = all.filter { !it.habit.archived }.all { it.habit.createdOn > selected },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -88,7 +99,8 @@ class TodayViewModel @Inject constructor(
     fun select(date: LocalDate) { picked.value = date }
 
     fun tap(row: HabitRow, date: LocalDate) = viewModelScope.launch {
-        if (date != time.today()) return@launch
+        val day = time.day()
+        if (date != day.today && date != day.open) return@launch
         val next = row.habit.tapped(row.log, date)
         repository.setDay(row.habit.id, date, next)
         val message = when {

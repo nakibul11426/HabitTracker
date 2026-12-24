@@ -3,6 +3,7 @@ package com.nakibul.hassan.habitbuilder.reminder
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.nakibul.hassan.habitbuilder.widget.WidgetUpdater
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -51,11 +52,15 @@ class ReminderReceiver : BroadcastReceiver() {
     }
 }
 
-/** Android forgets alarms after a restart, and they go wrong when the clock changes. */
+/** Android forgets alarms after a restart, and they go wrong when the clock changes. Also a new day for the widget. */
 @AndroidEntryPoint
 class SystemChangeReceiver : BroadcastReceiver() {
     @Inject lateinit var scheduler: ReminderScheduler
+    @Inject lateinit var widgets: WidgetUpdater
     @Inject lateinit var scope: CoroutineScope
 
-    override fun onReceive(context: Context, intent: Intent) = runAsync(scope) { scheduler.sync() }
+    override fun onReceive(context: Context, intent: Intent) = runAsync(scope) {
+        scheduler.sync()
+        widgets.refresh()
+    }
 }

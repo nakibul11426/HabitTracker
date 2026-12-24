@@ -39,14 +39,15 @@ fun HabitHistory.stateOn(date: LocalDate, today: LocalDate): DayState {
 private fun HabitHistory.firstDay(): LocalDate =
     logs.values.filter { it.done }.minOfOrNull { it.date }?.let { minOf(it, habit.createdOn) } ?: habit.createdOn
 
-fun HabitHistory.streak(today: LocalDate): Streak {
+/** A missed day ends the streak, except [open]: yesterday, while it can still be marked. */
+fun HabitHistory.streak(today: LocalDate, open: LocalDate? = null): Streak {
     var run = 0
     var best = 0
     var date = firstDay()
     while (date <= today) {
         when (stateOn(date, today)) {
             DayState.DONE -> { run++; best = maxOf(best, run) }
-            DayState.MISSED -> run = 0
+            DayState.MISSED -> if (date != open) run = 0
             else -> Unit
         }
         date = date.plusDays(1)

@@ -1,9 +1,16 @@
 package com.nakibul.hassan.habitbuilder.domain
 
 import java.time.LocalDate
+import java.time.LocalDateTime
 
-/** A habit is marked on the day itself. Earlier days are history, and later days haven't come yet. */
-fun HabitHistory.canMark(date: LocalDate, today: LocalDate) = date == today && (dueOn(date) || date in logs)
+/** Until this hour, yesterday can still be marked. For habits that were done but not ticked before midnight. */
+const val GRACE_HOUR = 12
+
+fun openYesterday(now: LocalDateTime): LocalDate? = now.toLocalDate().minusDays(1).takeIf { now.hour < GRACE_HOUR }
+
+/** Only today can be marked, and yesterday while it is still [open]. Older days are history. */
+fun HabitHistory.canMark(date: LocalDate, today: LocalDate, open: LocalDate?) =
+    (date == today || (date == open && date >= habit.createdOn)) && (dueOn(date) || date in logs)
 
 /** The log after one tap on the check-in button. A null result means the log goes away. */
 fun Habit.tapped(old: HabitLog?, date: LocalDate): HabitLog? {

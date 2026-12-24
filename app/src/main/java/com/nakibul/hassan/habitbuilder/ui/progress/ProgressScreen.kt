@@ -109,7 +109,7 @@ fun ProgressScreen(
                         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) { s.habits.forEach { ChoicePill(it.habit.name, it === h, { onSelect(it.habit.id) }) } }
-                    HabitProgress(h, s.today, viewModel::toggleToday, viewModel::resume)
+                    HabitProgress(h, s.today, s.open, viewModel::toggle, viewModel::resume)
                 }
             }
             if (h != null && menu) OptionsSheet(
@@ -147,10 +147,10 @@ private fun NoHabits(onCreate: () -> Unit) {
 
 @Composable
 private fun HabitProgress(
-    h: HabitHistory, today: LocalDate, onToggle: (HabitHistory) -> Unit, onResume: (Long) -> Unit,
+    h: HabitHistory, today: LocalDate, open: LocalDate?, onToggle: (HabitHistory, LocalDate) -> Unit, onResume: (Long) -> Unit,
 ) {
     val c = HabitTheme.colors
-    val streak = remember(h, today) { h.streak(today) }
+    val streak = remember(h, today, open) { h.streak(today, open) }
     val thisMonth = YearMonth.from(today)
     var monthText by rememberSaveable(h.habit.id) { mutableStateOf(thisMonth.toString()) }
     val month = minOf(YearMonth.parse(monthText), thisMonth)
@@ -170,7 +170,7 @@ private fun HabitProgress(
         StreakCard("Best streak", streak.best, AppIcons.Chart, c.card, c.text, c.muted, c.violet.content, Modifier.weight(1f))
     }
 
-    Calendar(h, month, today, month > first, month < thisMonth, { monthText = month.plusMonths(it).toString() }) { onToggle(h) }
+    Calendar(h, month, today, open, month > first, month < thisMonth, { monthText = month.plusMonths(it).toString() }) { onToggle(h, it) }
 
     val summary = remember(h, month, today) { h.month(month, today) }
     Column(
@@ -218,8 +218,8 @@ private fun monthName(month: YearMonth, today: LocalDate): String =
 
 @Composable
 private fun Calendar(
-    h: HabitHistory, month: YearMonth, today: LocalDate, canBack: Boolean, canForward: Boolean,
-    onMove: (Long) -> Unit, onToday: () -> Unit,
+    h: HabitHistory, month: YearMonth, today: LocalDate, open: LocalDate?, canBack: Boolean, canForward: Boolean,
+    onMove: (Long) -> Unit, onMark: (LocalDate) -> Unit,
 ) {
     val c = HabitTheme.colors
     val lead = WeekOrder.indexOf(month.atDay(1).dayOfWeek)
@@ -247,7 +247,7 @@ private fun Calendar(
                         day, s, day == today,
                         joinLeft = done && i > 0 && state(week[i - 1]) == DayState.DONE,
                         joinRight = done && i < 6 && state(week[i + 1]) == DayState.DONE,
-                        Modifier.weight(1f), if (day != null && h.canMark(day, today)) onToday else null,
+                        Modifier.weight(1f), if (day != null && h.canMark(day, today, open)) ({ onMark(day) }) else null,
                     )
                 }
             }

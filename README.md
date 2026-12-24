@@ -21,14 +21,19 @@ Kotlin, Jetpack Compose, Room, DataStore, Hilt. Android 8 (API 26) and newer.
     <td align="center"><img src="docs/screenshots/icons.png" width="190" alt="Icons screen in the app"><br>Icons</td>
     <td align="center"><img src="docs/screenshots/important.png" width="190" alt="Important habit screen in the app"><br>Important habit</td>
     <td align="center"><img src="docs/screenshots/progress.png" width="190" alt="Streaks and calendar screen in the app"><br>Streaks and calendar</td>
-    <td align="center"><img src="docs/screenshots/past-day.png" width="190" alt="An earlier day screen in the app"><br>An earlier day</td>
+    <td align="center"><img src="docs/screenshots/widget.png" width="190" alt="Home screen widget screen in the app"><br>Home screen widget</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/forgot.png" width="190" alt="Forgot yesterday? screen in the app"><br>Forgot yesterday?</td>
+    <td align="center"><img src="docs/screenshots/yesterday.png" width="190" alt="Yesterday, until noon screen in the app"><br>Yesterday, until noon</td>
+    <td align="center"><img src="docs/screenshots/past-day.png" width="190" alt="An older day screen in the app"><br>An older day</td>
   </tr>
 </table>
 
 ## Design
 
 The design the app was built from. The app has since gained the walkthrough, the habit library, more icons, important
-habits and a new habit card, so some screens above look different.
+habits, a widget and a new habit card, so some screens above look different.
 
 ### Light
 

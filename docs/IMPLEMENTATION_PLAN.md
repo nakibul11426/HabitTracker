@@ -108,7 +108,7 @@ Each phase ends with a working app and passing tests.
 - Quiet hours start switched off, so an early reminder is never hidden by a rule nobody chose.
 - For Count habits the notification button is "Add 1" instead of "Done".
 - Sound opens the phone's own setting for this app, because Android controls it there.
-- Habits can only be marked on the day itself. Earlier days can be seen but not changed, and a reminder goes away at midnight.
+- Habits can be marked on the day itself, and yesterday until noon for people who forgot to tap before midnight. Older days can be seen but not changed. A reminder goes away at midnight.
 - Turbine was not needed.
 
 ### Added after the first phone test
@@ -119,6 +119,7 @@ Each phase ends with a working app and passing tests.
 - **Important habits** repeat every 5, 10, 15 or 30 minutes until Done or Skip, for up to 2 hours after each reminder time and never past midnight. Quiet hours still apply. Snooze holds repeats back, and so does "Add 1" on a Count habit until the next reminder time.
 - **Snoozes and second reminders** are saved in DataStore (`FollowUp.kt`), so a restart does not lose them. One missed while the phone was off is shown up to 2 hours late.
 - **Habit card** shows progress, reminder time, this week and the streak (`HabitCard.kt`). Font options are in `design/font-options.png`.
+- **Home screen widget** built with Glance (`widget/`). It shows today's habits with a button for each, and is redrawn when data changes and at midnight. Glance brings in WorkManager, which needs its own rules in `proguard-rules.pro`. Test the widget in a release build too.
 - The database is version 2 (`repeatMinutes`), with an automatic migration from version 1. Old backup files still open.
 
 ## 5. If iPhone is needed
@@ -130,4 +131,4 @@ Building for iPhone needs a Mac or a cloud Mac build service.
 
 ## 6. Not in version 1
 
-Accounts, sync, community, Premium, categories, widgets, AI features.
+Accounts, sync, community, Premium, categories, AI features.

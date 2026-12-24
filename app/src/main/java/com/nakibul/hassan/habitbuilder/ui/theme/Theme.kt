@@ -57,7 +57,7 @@ data class HabitColors(
     val red: Tone,
 )
 
-private val Light = HabitColors(
+internal val Light = HabitColors(
     background = Color(0xFFFFEDE8), card = Color.White, text = Ink, muted = Color(0xFF736B6B),
     soft = Color(0xFFFDE3DB), selected = Ink, onSelected = Color.White, bar = Ink,
     barButton = Color.White, onBarButton = Ink, switchOff = Color(0xFFD9D2D0), outline = Color(0xFF8C8483),
@@ -69,7 +69,7 @@ private val Light = HabitColors(
     violet = Tone(Color(0xFFE6E0FD), Color(0xFF6450C4)), red = Tone(Color(0xFFFFE0E0), Color(0xFFC62F2F)),
 )
 
-private val Dark = HabitColors(
+internal val Dark = HabitColors(
     background = Color(0xFF14100F), card = Color(0xFF241E1C), text = Color(0xFFFFF4EF), muted = Color(0xFFB8ACA8),
     soft = Color(0xFF3B2C26), selected = Color(0xFFFFF4EF), onSelected = Ink, bar = Color(0xFF2E2623),
     barButton = Color(0xFF443935), onBarButton = Color(0xFFFFF4EF), switchOff = Color(0xFF544A47),
