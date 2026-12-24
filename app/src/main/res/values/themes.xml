@@ -1,0 +1,12 @@
+<resources>
+    <color name="window_background">#FFEDE8</color>
+    <color name="brand_orange">#FD6E20</color>
+    <style name="Theme.HabitBuilder" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+    </style>
+    <style name="Theme.HabitBuilder.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/brand_orange</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash</item>
+        <item name="postSplashScreenTheme">@style/Theme.HabitBuilder</item>
+    </style>
+</resources>
