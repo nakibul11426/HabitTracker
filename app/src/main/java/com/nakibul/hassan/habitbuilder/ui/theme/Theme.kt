@@ -1,5 +1,6 @@
 package com.nakibul.hassan.habitbuilder.ui.theme
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -9,6 +10,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
@@ -115,14 +117,15 @@ private val HabitTypography = Typography(
 
 @Composable
 fun HabitBuilderTheme(darkTheme: Boolean, content: @Composable () -> Unit) {
-    val c = if (darkTheme) Dark else Light
-    val base = if (darkTheme) darkColorScheme() else lightColorScheme()
+    val fade = rememberThemeFade(darkTheme)
+    val c = if (fade.dark) Dark else Light
+    val base = if (fade.dark) darkColorScheme() else lightColorScheme()
     val scheme = base.copy(
         primary = Orange, onPrimary = Ink, background = c.background, onBackground = c.text,
         surface = c.card, onSurface = c.text, onSurfaceVariant = c.muted, surfaceContainerHigh = c.card,
         surfaceContainerLow = c.card, surfaceVariant = c.soft, outline = c.outline, error = c.red.content,
     )
-    CompositionLocalProvider(LocalHabitColors provides c) {
-        MaterialTheme(colorScheme = scheme, typography = HabitTypography, content = content)
+    CompositionLocalProvider(LocalHabitColors provides c, LocalThemeFade provides fade) {
+        MaterialTheme(colorScheme = scheme, typography = HabitTypography) { Box(Modifier.themeFade()) { content() } }
     }
 }

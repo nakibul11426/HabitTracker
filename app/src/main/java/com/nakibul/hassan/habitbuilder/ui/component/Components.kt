@@ -2,6 +2,7 @@ package com.nakibul.hassan.habitbuilder.ui.component
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -70,7 +71,9 @@ import androidx.compose.ui.unit.sp
 import com.nakibul.hassan.habitbuilder.ui.theme.HabitTheme
 import com.nakibul.hassan.habitbuilder.ui.theme.Ink
 import com.nakibul.hassan.habitbuilder.ui.theme.Orange
+import com.nakibul.hassan.habitbuilder.ui.theme.THEME_FADE_MILLIS
 import com.nakibul.hassan.habitbuilder.ui.theme.Tone
+import com.nakibul.hassan.habitbuilder.ui.theme.themeFade
 import kotlinx.coroutines.delay
 
 val ScreenPadding = 17.dp
@@ -272,16 +275,17 @@ fun ChoicePill(
 @Composable
 fun AppSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     val c = HabitTheme.colors
+    val container by animateColorAsState(c.card, tween(THEME_FADE_MILLIS), label = "sheet")
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
-        containerColor = c.card,
+        containerColor = container,
         contentColor = c.text,
         dragHandle = { BottomSheetDefaults.DragHandle(color = c.switchOff) },
     ) {
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = ScreenPadding).padding(bottom = 16.dp),
+            Modifier.fillMaxWidth().themeFade().verticalScroll(rememberScrollState()).padding(horizontal = ScreenPadding).padding(bottom = 16.dp),
             content = content,
         )
     }
