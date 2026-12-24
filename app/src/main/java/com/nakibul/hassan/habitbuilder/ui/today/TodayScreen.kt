@@ -24,6 +24,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,6 +43,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nakibul.hassan.habitbuilder.domain.GRACE_HOUR
 import com.nakibul.hassan.habitbuilder.domain.Growth
 import com.nakibul.hassan.habitbuilder.domain.Mood
+import com.nakibul.hassan.habitbuilder.domain.Say
+import com.nakibul.hassan.habitbuilder.domain.missedText
 import com.nakibul.hassan.habitbuilder.ui.component.AppIcons
 import com.nakibul.hassan.habitbuilder.ui.component.CardRow
 import com.nakibul.hassan.habitbuilder.ui.component.CardShape
@@ -60,6 +65,7 @@ import com.nakibul.hassan.habitbuilder.ui.component.short
 import com.nakibul.hassan.habitbuilder.ui.component.timeText
 import com.nakibul.hassan.habitbuilder.ui.habitform.FirstHabits
 import com.nakibul.hassan.habitbuilder.ui.habitform.Preset
+import com.nakibul.hassan.habitbuilder.ui.reminder.FixRemindersSheet
 import com.nakibul.hassan.habitbuilder.ui.theme.HabitTheme
 import com.nakibul.hassan.habitbuilder.ui.theme.Ink
 import com.nakibul.hassan.habitbuilder.ui.theme.Orange
@@ -76,10 +82,12 @@ fun TodayScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val undo by viewModel.undo.collectAsStateWithLifecycle()
     val party by viewModel.party.collectAsStateWithLifecycle()
+    var fixing by rememberSaveable { mutableStateOf(false) }
     ScreenBackground(accentTop = if (state?.noHabits == false) 470.dp else null) {
-        state?.let { TodayContent(it, padding, viewModel::select, viewModel::tap, viewModel::add, viewModel::hideGuide, onCreate, onOpenHabit) }
+        state?.let { TodayContent(it, padding, viewModel::select, viewModel::tap, viewModel::add, viewModel::hideGuide, { fixing = true }, viewModel::closeMissed, onCreate, onOpenHabit) }
         // Undo waits until the party is closed.
         if (party == null) UndoToast(undo?.message, undo, viewModel::undo, viewModel::dismissUndo, padding)
+        if (fixing) FixRemindersSheet({ fixing = false }, { fixing = false; viewModel.closeMissed() })
         party?.let { CelebrationDialog(it, viewModel::closeParty) }
     }
 }
@@ -92,10 +100,14 @@ private fun TodayContent(
     onTap: (HabitRow, LocalDate) -> Unit,
     onAdd: (Preset) -> Unit,
     onHideGuide: () -> Unit,
+    onFix: () -> Unit,
+    onCloseMissed: () -> Unit,
     onCreate: () -> Unit,
     onOpenHabit: (Long) -> Unit,
 ) {
     val c = HabitTheme.colors
+    val context = LocalContext.current
+    val missed = state.missed?.let { missedText(it, state.today, timeText(context, it.toLocalTime())) }
     val noon = timeText(LocalContext.current, LocalTime.of(GRACE_HOUR, 0))
     LazyColumn(Modifier.fillMaxSize().statusBarsPadding(), contentPadding = padding, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item("title") {
@@ -117,7 +129,12 @@ private fun TodayContent(
             }
             item("own") { PillButton("See all habits", onCreate, Modifier.fillMaxWidth().padding(top = 4.dp)) }
         } else {
-            state.say?.let { say ->
+            if (missed != null) item("missed") {
+                if (state.guide) GuideRow(
+                    Say(Mood.AGAIN, missed), state.growth, null, onCloseMissed, Modifier.padding(top = 8.dp),
+                    hideLabel = "Close", action = "Help me fix it", onAction = onFix,
+                ) else CardRow(AppIcons.BellRinging, c.red, "A reminder didn’t arrive", "Tap to see how to fix it", Modifier.padding(top = 8.dp), onClick = onFix)
+            } else state.say?.let { say ->
                 item("guide") {
                     GuideRow(say, state.growth, state.rows.count { it.log?.done == true }, onHideGuide, Modifier.padding(top = 8.dp))
                 }

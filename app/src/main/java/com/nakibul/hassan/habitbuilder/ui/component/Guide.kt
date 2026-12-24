@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,6 +23,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -56,9 +58,12 @@ import com.nakibul.hassan.habitbuilder.ui.theme.Orange
 import kotlin.math.PI
 import kotlin.math.sin
 
-/** Pip with a speech bubble. The cross hides Pip. */
+/** Pip with a speech bubble. The cross calls [onHide]. An [action] is a button under the words. */
 @Composable
-fun GuideRow(say: Say, growth: Growth, cheer: Any?, onHide: () -> Unit, modifier: Modifier = Modifier) {
+fun GuideRow(
+    say: Say, growth: Growth, cheer: Any?, onHide: () -> Unit, modifier: Modifier = Modifier,
+    hideLabel: String = "Hide Pip", action: String? = null, onAction: () -> Unit = {},
+) {
     val c = HabitTheme.colors
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Pip(say.mood, growth, 104.dp, cheer = cheer)
@@ -71,11 +76,16 @@ fun GuideRow(say: Say, growth: Growth, cheer: Any?, onHide: () -> Unit, modifier
                 .background(c.card, RoundedCornerShape(20.dp)).padding(start = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                say.text, Modifier.weight(1f).padding(vertical = 14.dp).semantics { contentDescription = "Pip says: ${say.text}" },
-                style = MaterialTheme.typography.titleSmall, color = c.text,
-            )
-            CircleButton(AppIcons.Close, "Hide Pip", onHide, size = 48.dp, iconSize = 14.dp, container = Color.Transparent, content = c.muted)
+            Column(Modifier.weight(1f).padding(top = 14.dp, bottom = if (action == null) 14.dp else 2.dp)) {
+                Text(
+                    say.text, Modifier.semantics { contentDescription = "Pip says: ${say.text}" },
+                    style = MaterialTheme.typography.titleSmall, color = c.text,
+                )
+                if (action != null) TextButton(onAction, contentPadding = PaddingValues(0.dp)) {
+                    Text(action, style = MaterialTheme.typography.labelLarge, color = c.streak)
+                }
+            }
+            CircleButton(AppIcons.Close, hideLabel, onHide, size = 48.dp, iconSize = 14.dp, container = Color.Transparent, content = c.muted)
         }
     }
 }

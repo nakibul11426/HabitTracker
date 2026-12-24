@@ -31,6 +31,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.temporal.TemporalAdjusters
 import javax.inject.Inject
@@ -57,6 +58,8 @@ data class TodayState(
     val say: Say?,
     val guide: Boolean,
     val growth: Growth,
+    /** A reminder that never came, until the user closes the warning. */
+    val missed: LocalDateTime?,
 ) {
     val canMark get() = selected == today || selected == open
 }
@@ -77,7 +80,7 @@ class TodayViewModel @Inject constructor(
     private val _party = MutableStateFlow<Celebration?>(null)
     val party: StateFlow<Celebration?> = _party.asStateFlow()
 
-    val state: StateFlow<TodayState?> = combine(repository.habits, time.days, picked, settings.settings) { all, day, pick, config ->
+    val state: StateFlow<TodayState?> = combine(repository.habits, time.days, picked, settings.settings, settings.missed) { all, day, pick, config, missed ->
         val today = day.today
         val sunday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.SUNDAY))
         val week = (0L..6L).map { sunday.plusDays(it) }
@@ -104,6 +107,7 @@ class TodayViewModel @Inject constructor(
             say = if (config.guide && selected == today) guideSay(all.filter { it.isListed(today) }, today, time.now().hour) else null,
             guide = config.guide,
             growth = Growth.after(all.goodDays()),
+            missed = missed?.takeIf { selected == today },
             beforeHabits = all.filter { !it.habit.archived }.all { it.habit.createdOn > selected },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -135,6 +139,8 @@ class TodayViewModel @Inject constructor(
         val id = repository.save(preset.toHabit(today), today)
         _undo.value = Undo("${preset.name} added") { repository.delete(id) }
     }
+
+    fun closeMissed() = viewModelScope.launch { settings.setMissed(null) }
 
     fun closeParty() { _party.value = null }
 

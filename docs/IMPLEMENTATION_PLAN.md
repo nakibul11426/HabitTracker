@@ -121,6 +121,7 @@ Each phase ends with a working app and passing tests.
 - **Habit card** shows progress, reminder time, this week and the streak (`HabitCard.kt`). Font options are in `design/font-options.png`.
 - **Home screen widget** built with Glance (`widget/`). It shows today's habits with a button for each, and is redrawn when data changes and at midnight. Glance brings in WorkManager, which needs its own rules in `proguard-rules.pro`. Test the widget in a release build too.
 - **Pip, the guide.** An original plant pot, drawn in code (`Pip.kt`), with its words and rules in `domain/Guide.kt`. It welcomes new people and helps to pick a first habit, says one line on Today, celebrates once a day, and appears in reminders. The plant grows at 3, 7, 21 and 30 days with at least one habit done, and never shrinks for a missed day. Pip never blames, never sends extra notifications, and can be hidden. Sketches are in `design/guide-character.png`.
+- **Missed reminders.** Some phones stop apps, which cancels their alarms. The planned alarm is saved together with the phone's running clock (`Planned.kt`), so the next time the app runs it can tell that a reminder never came, and Pip offers steps to fix it. It counts as missed after 15 minutes, or 75 without exact alarms. A changed clock never counts, and neither does a restart, because the phone may have been off or locked.
 - The database is version 2 (`repeatMinutes`), with an automatic migration from version 1. Old backup files still open.
 
 ## 5. If iPhone is needed

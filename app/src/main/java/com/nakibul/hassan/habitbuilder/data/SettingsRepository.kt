@@ -8,10 +8,12 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.nakibul.hassan.habitbuilder.domain.FollowUp
+import com.nakibul.hassan.habitbuilder.domain.Planned
 import com.nakibul.hassan.habitbuilder.domain.QuietHours
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
@@ -64,10 +66,25 @@ class SettingsRepository @Inject constructor(@ApplicationContext context: Contex
     }
 
     /** When the alarm that is set right now will go off. */
-    suspend fun plannedAlarm(): LocalDateTime? = store.data.first()[Planned]?.let(LocalDateTime::parse)
+    suspend fun plannedAlarm(): Planned? = store.data.first().let { p ->
+        p[PlannedAt]?.let { Planned(LocalDateTime.parse(it), p[PlannedBoot] ?: -1, p[PlannedElapsed] ?: 0) }
+    }
 
-    suspend fun setPlannedAlarm(at: LocalDateTime?) {
-        store.edit { if (at == null) it.remove(Planned) else it[Planned] = at.toString() }
+    suspend fun setPlannedAlarm(alarm: Planned?) {
+        store.edit { p ->
+            if (alarm == null) p.remove(PlannedAt) else {
+                p[PlannedAt] = alarm.at.toString()
+                p[PlannedBoot] = alarm.boot
+                p[PlannedElapsed] = alarm.elapsed
+            }
+        }
+    }
+
+    /** The last reminder that never came, until the user has seen it. */
+    val missed: Flow<LocalDateTime?> = store.data.map { it[Missed]?.let(LocalDateTime::parse) }.distinctUntilChanged()
+
+    suspend fun setMissed(at: LocalDateTime?) {
+        store.edit { if (at == null) it.remove(Missed) else it[Missed] = at.toString() }
     }
 
     /** Habits whose repeating reminders are quiet for a while, and until when. */
@@ -131,6 +148,9 @@ class SettingsRepository @Inject constructor(@ApplicationContext context: Contex
         val Mutes = stringSetPreferencesKey("mutes")
         val FollowUps = stringSetPreferencesKey("follow_ups")
         val WelcomeDone = booleanPreferencesKey("welcome_done")
-        val Planned = stringPreferencesKey("planned_alarm")
+        val PlannedAt = stringPreferencesKey("planned_alarm")
+        val PlannedBoot = intPreferencesKey("planned_boot")
+        val PlannedElapsed = longPreferencesKey("planned_elapsed")
+        val Missed = stringPreferencesKey("missed_reminder")
     }
 }

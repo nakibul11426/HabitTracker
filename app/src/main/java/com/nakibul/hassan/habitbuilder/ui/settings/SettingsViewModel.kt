@@ -92,6 +92,7 @@ class SettingsViewModel @Inject constructor(
     fun deleteEverything() = tryTo("Couldn’t delete your data.") {
         repository.deleteAll()
         settings.update { AppSettings() }
+        settings.setMissed(null)
         _notice.value = Notice("All data deleted")
     }
 

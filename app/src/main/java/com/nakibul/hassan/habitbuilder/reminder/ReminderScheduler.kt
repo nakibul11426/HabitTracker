@@ -5,6 +5,8 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.SystemClock
+import android.provider.Settings
 import androidx.core.content.getSystemService
 import com.nakibul.hassan.habitbuilder.data.AppSettings
 import com.nakibul.hassan.habitbuilder.data.HabitRepository
@@ -22,6 +24,8 @@ import com.nakibul.hassan.habitbuilder.domain.skipped
 import com.nakibul.hassan.habitbuilder.domain.tapped
 import com.nakibul.hassan.habitbuilder.domain.GoalType
 import com.nakibul.hassan.habitbuilder.domain.Growth
+import com.nakibul.hassan.habitbuilder.domain.Planned
+import com.nakibul.hassan.habitbuilder.domain.neverCame
 import com.nakibul.hassan.habitbuilder.domain.goodDays
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
@@ -30,6 +34,7 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -69,7 +74,12 @@ class ReminderScheduler @Inject constructor(
         val saved = settings.followUps()
         val followUps = saved.toMutableList()
 
-        val planned = settings.plannedAlarm()
+        val alarm = settings.plannedAlarm()
+        val planned = alarm?.at
+        if (alarm != null && config.remindersOn && alarm.neverCame(now, boot(), SystemClock.elapsedRealtime(), if (canBeExact()) GRACE_MINUTES else INEXACT_GRACE_MINUTES) &&
+            !config.quiet.contains(alarm.at.toLocalTime()) &&
+            habits.any { it.hadReminder(alarm.at, alarm.at, mutes[it.habit.id]) && it.shouldRemind(alarm.at.toLocalDate(), config.skipFinished) }
+        ) settings.setMissed(alarm.at)
         if (config.remindersOn && planned != null && planned <= now && planned > now.minusHours(LATE_HOURS) &&
             planned.toLocalDate() == now.toLocalDate()
         ) {
@@ -104,7 +114,7 @@ class ReminderScheduler @Inject constructor(
         }
 
         val next = if (config.remindersOn) habits.mapNotNull { it.nextAlarm(now, mutes[it.habit.id]) }.minOrNull() else null
-        settings.setPlannedAlarm(next)
+        settings.setPlannedAlarm(next?.let { Planned(it, boot(), SystemClock.elapsedRealtime() + Duration.between(now, it).toMillis()) })
         if (next == null) alarms.cancel(mainAlarm()) else setAlarm(next, mainAlarm())
 
         val today = now.toLocalDate()
@@ -180,9 +190,16 @@ class ReminderScheduler @Inject constructor(
         alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, intent)
     }
 
+    /** Goes up by one each time the phone starts. */
+    private fun boot() = Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, 0)
+
     private fun canBeExact() = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()
 
     private companion object {
         const val AGAIN_MINUTES = 30L
+
+        /** How late an alarm may be before it counts as missed. Without permission for exact alarms, Android delays them. */
+        const val GRACE_MINUTES = 15L
+        const val INEXACT_GRACE_MINUTES = 75L
     }
 }

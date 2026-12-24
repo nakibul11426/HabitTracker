@@ -29,6 +29,9 @@ Kotlin, Jetpack Compose, Room, DataStore, Hilt. Android 8 (API 26) and newer.
     <td align="center"><img src="docs/screenshots/past-day.png" width="190" alt="An older day screen in the app"><br>An older day</td>
     <td align="center"><img src="docs/screenshots/party.png" width="190" alt="All done party in the app"><br>All done, with Pip</td>
   </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/missed-help.png" width="190" alt="Help for a missed reminder in the app"><br>A missed reminder</td>
+  </tr>
 </table>
 
 ## Design

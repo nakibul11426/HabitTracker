@@ -47,11 +47,11 @@ import com.nakibul.hassan.habitbuilder.ui.component.habitIcon
 import com.nakibul.hassan.habitbuilder.ui.component.habitTone
 import com.nakibul.hassan.habitbuilder.ui.component.minutesText
 import com.nakibul.hassan.habitbuilder.ui.component.timeText
+import com.nakibul.hassan.habitbuilder.ui.reminder.FixRemindersSheet
 import com.nakibul.hassan.habitbuilder.ui.reminder.TimeSheet
 import com.nakibul.hassan.habitbuilder.ui.reminder.exactAlarmsAllowed
 import com.nakibul.hassan.habitbuilder.ui.reminder.minutesToTime
 import com.nakibul.hassan.habitbuilder.ui.reminder.notificationsAllowed
-import com.nakibul.hassan.habitbuilder.ui.reminder.openAppSettings
 import com.nakibul.hassan.habitbuilder.ui.reminder.openExactAlarmSettings
 import com.nakibul.hassan.habitbuilder.ui.reminder.openNotificationSettings
 import com.nakibul.hassan.habitbuilder.ui.reminder.rememberNotificationRequest
@@ -67,6 +67,7 @@ fun NotificationSettingsScreen(onBack: () -> Unit, onAddTime: (Long) -> Unit, vi
     val context = LocalContext.current
     var snooze by rememberSaveable { mutableStateOf(false) }
     var quietSheet by rememberSaveable { mutableStateOf(false) }
+    var fixSheet by rememberSaveable { mutableStateOf(false) }
     val exact = exactAlarmsAllowed()
     val allowed = notificationsAllowed()
     val ask = rememberNotificationRequest { }
@@ -101,7 +102,7 @@ fun NotificationSettingsScreen(onBack: () -> Unit, onAddTime: (Long) -> Unit, vi
             )
             CardRow(
                 AppIcons.Phone, c.blue, "Reminders not arriving?", "Allow autostart and background use for this app",
-                onClick = { openAppSettings(context) },
+                onClick = { fixSheet = true },
             )
             if (habits.isNotEmpty()) {
                 SectionTitle("Habit reminders", Modifier.padding(top = 14.dp, bottom = 4.dp))
@@ -127,6 +128,7 @@ fun NotificationSettingsScreen(onBack: () -> Unit, onAddTime: (Long) -> Unit, vi
                 }
             }
         }
+        if (fixSheet) FixRemindersSheet({ fixSheet = false }, { fixSheet = false })
         if (quietSheet) QuietSheet(s.quiet, { quietSheet = false }) { q -> viewModel.change { copy(quiet = q) } }
     }
 }
