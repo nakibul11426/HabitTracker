@@ -12,10 +12,12 @@ import com.nakibul.hassan.habitbuilder.data.HabitRepository
 import com.nakibul.hassan.habitbuilder.data.SettingsRepository
 import com.nakibul.hassan.habitbuilder.domain.HabitHistory
 import com.nakibul.hassan.habitbuilder.domain.TimeSource
+import com.nakibul.hassan.habitbuilder.ui.component.Work
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -49,6 +51,11 @@ class SettingsViewModel @Inject constructor(
     private val _pending = MutableStateFlow<Backup?>(null)
     val pending: StateFlow<Backup?> = _pending.asStateFlow()
 
+    private val _exporting = MutableStateFlow(Work.IDLE)
+    val exporting: StateFlow<Work> = _exporting.asStateFlow()
+    private val _importing = MutableStateFlow(Work.IDLE)
+    val importing: StateFlow<Work> = _importing.asStateFlow()
+
     fun change(edit: AppSettings.() -> AppSettings) = viewModelScope.launch { settings.update(edit) }
 
     fun setReminders(habitId: Long, on: Boolean) = viewModelScope.launch { repository.setRemindersOn(habitId, on) }
@@ -59,7 +66,7 @@ class SettingsViewModel @Inject constructor(
 
     fun backupName() = "habit-builder-${time.today()}.json"
 
-    fun export(to: Uri) = tryTo("Couldn’t save the backup.") {
+    fun export(to: Uri) = tryTo("Couldn’t save the backup.", _exporting) {
         val text = BackupCodec.write(repository.records(), settings.current(), time.today())
         withContext(Dispatchers.IO) {
             val out = context.contentResolver.openOutputStream(to, "wt") ?: throw IOException()
@@ -80,7 +87,7 @@ class SettingsViewModel @Inject constructor(
     fun confirmImport() {
         val backup = _pending.value ?: return
         _pending.value = null
-        tryTo("Couldn’t restore. Your habits haven’t changed.") {
+        tryTo("Couldn’t restore. Your habits haven’t changed.", _importing) {
             repository.replaceAll(backup.habits)
             backup.settings?.let { s -> settings.update { s } }
             _notice.value = Notice("${habitCount(backup.habits.size)} restored")
@@ -98,15 +105,21 @@ class SettingsViewModel @Inject constructor(
 
     fun dismissNotice() { _notice.value = null }
 
-    private fun tryTo(failure: String, work: suspend () -> Unit) = viewModelScope.launch {
+    /** [mark] shows the work at the end of its row, with a tick for a moment when it went well. */
+    private fun tryTo(failure: String, mark: MutableStateFlow<Work>? = null, work: suspend () -> Unit) = viewModelScope.launch {
         try {
+            mark?.value = Work.BUSY
             work()
+            mark?.value = Work.DONE
+            if (mark != null) delay(2_000)
         } catch (e: CancellationException) {
             throw e
         } catch (e: BackupException) {
             _notice.value = Notice(e.message ?: failure, error = true)
         } catch (e: Exception) {
             _notice.value = Notice(failure, error = true)
+        } finally {
+            mark?.value = Work.IDLE
         }
     }
 }

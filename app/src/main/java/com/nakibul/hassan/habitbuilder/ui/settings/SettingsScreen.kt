@@ -1,5 +1,8 @@
 package com.nakibul.hassan.habitbuilder.ui.settings
 
+import com.nakibul.hassan.habitbuilder.ui.component.Handoff
+import com.nakibul.hassan.habitbuilder.ui.component.ScreenSkeleton
+import com.nakibul.hassan.habitbuilder.ui.component.WorkMark
 import com.nakibul.hassan.habitbuilder.widget.HabitWidgetReceiver
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.remember
@@ -64,6 +67,8 @@ fun SettingsScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val notice by viewModel.notice.collectAsStateWithLifecycle()
     val pending by viewModel.pending.collectAsStateWithLifecycle()
+    val exporting by viewModel.exporting.collectAsStateWithLifecycle()
+    val importing by viewModel.importing.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val widgets = remember { AppWidgetManager.getInstance(context) }
     var themeSheet by rememberSaveable { mutableStateOf(false) }
@@ -76,7 +81,7 @@ fun SettingsScreen(
     }
 
     ScreenBackground(accentTop = 520.dp) {
-        val s = state ?: return@ScreenBackground
+        Handoff(state, { ScreenSkeleton(padding, strip = false, rows = 6) }) { s ->
         val archived = s.habits.count { it.habit.archived }
         Column(
             Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(padding),
@@ -103,9 +108,9 @@ fun SettingsScreen(
                 { on -> viewModel.change { copy(guide = on) } },
             )
             SectionTitle("Your data", Modifier.padding(top = 14.dp, bottom = 4.dp))
-            CardRow(AppIcons.Upload, c.mint, "Export backup", "Save a copy of your habits", onClick = { runCatching { save.launch(viewModel.backupName()) } })
+            CardRow(AppIcons.Upload, c.mint, "Export backup", "Save a copy of your habits", onClick = { runCatching { save.launch(viewModel.backupName()) } }) { WorkMark(exporting) }
             // Some file apps don't know the type of a .json file, so all files are offered and then checked.
-            CardRow(AppIcons.Download, c.violet, "Import backup", "Restore from a saved file", onClick = { runCatching { open.launch(arrayOf("*/*")) } })
+            CardRow(AppIcons.Download, c.violet, "Import backup", "Restore from a saved file", onClick = { runCatching { open.launch(arrayOf("*/*")) } }) { WorkMark(importing) }
             CardRow(
                 AppIcons.Trash, c.red, "Delete all data", "This can’t be undone", titleColor = c.red.content, onClick = { askDelete = true },
             )
@@ -114,8 +119,6 @@ fun SettingsScreen(
                 style = MaterialTheme.typography.bodySmall, color = c.muted, textAlign = TextAlign.Center,
             )
         }
-        UndoToast(notice?.text, notice, null, viewModel::dismissNotice, padding, notice?.error == true)
-
         if (themeSheet) AppSheet({ themeSheet = false }) {
             SectionTitle("Theme", Modifier.align(Alignment.CenterHorizontally).padding(bottom = 16.dp), MaterialTheme.typography.headlineSmall)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -146,5 +149,7 @@ fun SettingsScreen(
                 "Restore", onConfirm = viewModel::confirmImport, onDismiss = viewModel::cancelImport, danger = s.habits.isNotEmpty(),
             )
         }
+        }
+        UndoToast(notice?.text, notice, null, viewModel::dismissNotice, padding, notice?.error == true)
     }
 }

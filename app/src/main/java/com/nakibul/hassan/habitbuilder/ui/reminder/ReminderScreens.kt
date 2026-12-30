@@ -69,8 +69,11 @@ import com.nakibul.hassan.habitbuilder.ui.component.ScreenTitle
 import com.nakibul.hassan.habitbuilder.ui.component.SectionTitle
 import com.nakibul.hassan.habitbuilder.ui.component.SwitchRow
 import com.nakibul.hassan.habitbuilder.ui.component.daysText
+import com.nakibul.hassan.habitbuilder.ui.component.glideItem
+import com.nakibul.hassan.habitbuilder.ui.component.glideTrack
 import com.nakibul.hassan.habitbuilder.ui.component.habitIcon
 import com.nakibul.hassan.habitbuilder.ui.component.habitTone
+import com.nakibul.hassan.habitbuilder.ui.component.rememberGlide
 import com.nakibul.hassan.habitbuilder.ui.component.timeText
 import com.nakibul.hassan.habitbuilder.ui.habitform.Draft
 import com.nakibul.hassan.habitbuilder.ui.habitform.TextSheet
@@ -134,9 +137,13 @@ fun SetReminderScreen(
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             Text("Remind me every", style = MaterialTheme.typography.titleSmall, color = c.text)
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            val glide = rememberGlide(draft.repeatMinutes)
+                            FlowRow(
+                                Modifier.glideTrack(glide, c.selected, c.soft),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
                                 listOf(5, 10, 15, 30).forEach { m ->
-                                    ChoicePill("$m min", draft.repeatMinutes == m, { edit { copy(repeatMinutes = m) } }, unselected = c.soft, height = 48.dp)
+                                    ChoicePill("$m min", draft.repeatMinutes == m, { edit { copy(repeatMinutes = m) } }, Modifier.glideItem(glide, m), height = 48.dp)
                                 }
                             }
                             Text(

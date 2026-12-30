@@ -71,6 +71,15 @@ val HabitLibrary: List<Pair<String, List<Preset>>> = listOf(
     ),
 )
 
+/** Ready-made habits with a word that starts with the typed text. When nothing starts with it, any place in the name will do. */
+fun searchPresets(text: String): List<Preset> {
+    val typed = text.trim()
+    if (typed.isEmpty()) return emptyList()
+    val all = HabitLibrary.flatMap { it.second }
+    return all.filter { p -> p.name.startsWith(typed, true) || p.name.contains(" $typed", true) }
+        .ifEmpty { all.filter { it.name.contains(typed, true) } }
+}
+
 fun presetNamed(name: String): Preset? = HabitLibrary.firstNotNullOfOrNull { (_, l) -> l.firstOrNull { it.name == name } }
 
 val FirstHabits = listOf("Prayer", "Walk", "Drink water").mapNotNull(::presetNamed)

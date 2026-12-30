@@ -1,8 +1,15 @@
 package com.nakibul.hassan.habitbuilder.ui.component
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -18,7 +25,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -48,9 +54,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.LocalAccessibilityManager
@@ -165,6 +173,7 @@ fun PillButton(
     modifier: Modifier = Modifier,
     kind: ButtonKind = ButtonKind.Primary,
     enabled: Boolean = true,
+    work: Work = Work.IDLE,
 ) {
     val c = HabitTheme.colors
     val (bg, fg) = when (kind) {
@@ -172,16 +181,29 @@ fun PillButton(
         ButtonKind.Soft -> c.soft to c.text
         ButtonKind.Danger -> c.red.background to c.red.content
     }
+    // While it works, the button shrinks to a circle with a spinner, and then a tick.
+    val round by animateFloatAsState(if (work == Work.IDLE) 0f else 1f, tween(240), label = "round")
+    val fill = if (enabled) bg else c.switchOff
     Box(
         modifier
+            .magnetic(enabled && work == Work.IDLE && kind == ButtonKind.Primary)
             .heightIn(min = 56.dp)
-            .clip(RoundedCornerShape(28.dp))
-            .background(if (enabled) bg else c.switchOff)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .graphicsLayer { shape = ShrinkingPill(round); clip = true }
+            .background(fill)
+            .clickable(enabled = enabled && work == Work.IDLE, role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = MaterialTheme.typography.labelLarge, color = if (enabled) fg else c.muted, textAlign = TextAlign.Center)
+        Text(
+            text, Modifier.graphicsLayer { alpha = (1 - round * 2).coerceAtLeast(0f) },
+            style = MaterialTheme.typography.labelLarge, color = if (enabled) fg else c.muted, textAlign = TextAlign.Center,
+        )
+        // The mark comes in only after the text has gone.
+        val mark = Modifier.graphicsLayer { alpha = (round * 2 - 1).coerceAtLeast(0f) }
+        if (work == Work.BUSY) Spinner(fg, 24.dp, mark)
+        AnimatedVisibility(work == Work.DONE, mark, enter = scaleIn(spring(dampingRatio = .5f, stiffness = 500f)) + fadeIn()) {
+            Icon(AppIcons.Check, "Saved", Modifier.size(24.dp), tint = fg)
+        }
     }
 }
 
@@ -189,10 +211,7 @@ fun PillButton(
 @Composable
 fun SwitchMark(on: Boolean, modifier: Modifier = Modifier) {
     val track by animateColorAsState(if (on) Orange else HabitTheme.colors.switchOff, label = "track")
-    val x by animateDpAsState(if (on) 23.dp else 3.dp, label = "knob")
-    Box(modifier.size(50.dp, 30.dp).background(track, RoundedCornerShape(15.dp))) {
-        Box(Modifier.offset(x = x, y = 3.dp).size(24.dp).background(Color.White, CircleShape))
-    }
+    Box(modifier.size(50.dp, 30.dp).background(track, RoundedCornerShape(15.dp)).squashKnob(on))
 }
 
 @Composable
@@ -248,26 +267,26 @@ fun SwitchRow(
     )
 }
 
+/** One choice of a group. The row around it draws the pills with glideTrack, so the highlight can move between them. */
 @Composable
 fun ChoicePill(
     text: String,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    unselected: Color = HabitTheme.colors.card,
     height: Dp = 44.dp,
 ) {
     val c = HabitTheme.colors
+    val color by animateColorAsState(if (selected) c.onSelected else c.text, label = "choice")
     Box(
         modifier
             .heightIn(min = height)
             .clip(RoundedCornerShape(24.dp))
-            .background(if (selected) c.selected else unselected)
             .selectable(selected, role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = MaterialTheme.typography.titleSmall, color = if (selected) c.onSelected else c.text, maxLines = 1)
+        Text(text, style = MaterialTheme.typography.titleSmall, color = color, maxLines = 1)
     }
 }
 
@@ -294,6 +313,8 @@ fun AppSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit)
 @Composable
 fun ConfirmDialog(
     title: String, message: String, confirm: String, onConfirm: () -> Unit, onDismiss: () -> Unit, danger: Boolean = true,
+    /** For what can't be undone. */
+    hold: Boolean = danger,
 ) {
     val c = HabitTheme.colors
     AlertDialog(
@@ -302,7 +323,7 @@ fun ConfirmDialog(
         title = { Text(title, style = MaterialTheme.typography.headlineSmall, color = c.text) },
         text = { Text(message, style = MaterialTheme.typography.bodyMedium, color = c.muted) },
         confirmButton = {
-            TextButton(onConfirm) {
+            if (hold) HoldButton("Hold to ${confirm.lowercase()}", onConfirm) else TextButton(onConfirm) {
                 Text(confirm, style = MaterialTheme.typography.labelLarge, color = if (danger) c.red.content else c.text)
             }
         },
@@ -351,34 +372,40 @@ fun TabBar(tabs: List<TabItem>, selected: Int, onSelect: (Int) -> Unit, onAdd: (
 @Composable
 private fun TabBarContent(tabs: List<TabItem>, selected: Int, onSelect: (Int) -> Unit, onAdd: () -> Unit, modifier: Modifier) {
     val c = HabitTheme.colors
+    val glide = rememberGlide(selected)
     Row(
         modifier.navigationBarsPadding().padding(bottom = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
-            Modifier.background(c.bar, RoundedCornerShape(32.dp)).padding(8.dp),
+            Modifier.background(c.bar, RoundedCornerShape(32.dp)).padding(8.dp).glideTrack(glide, Orange, c.barButton),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             tabs.forEachIndexed { i, tab ->
                 val on = i == selected
+                val tint by animateColorAsState(if (on) Ink else c.onBarButton, label = "tab")
                 Row(
                     Modifier
+                        .glideItem(glide, i)
                         .heightIn(min = 48.dp).widthIn(min = 48.dp)
                         .clip(RoundedCornerShape(24.dp))
-                        .background(if (on) Orange else c.barButton)
                         .selectable(on, role = Role.Tab) { onSelect(i) }
                         .then(if (on) Modifier else Modifier.semantics { contentDescription = tab.label })
-                        .padding(horizontal = if (on) 16.dp else 0.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                        .padding(horizontal = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(tab.icon, null, Modifier.size(20.dp), tint = if (on) Ink else c.onBarButton)
-                    if (on) Text(tab.label, style = MaterialTheme.typography.labelMedium, color = Ink, maxLines = 1)
+                    Icon(tab.icon, null, Modifier.size(20.dp), tint = tint)
+                    AnimatedVisibility(on, enter = expandHorizontally() + fadeIn(), exit = shrinkHorizontally() + fadeOut()) {
+                        Text(
+                            tab.label, Modifier.padding(start = 8.dp), style = MaterialTheme.typography.labelMedium, color = Ink,
+                            maxLines = 1, softWrap = false,
+                        )
+                    }
                 }
             }
         }
-        CircleButton(AppIcons.Plus, "Add habit", onAdd, size = 64.dp, iconSize = 26.dp, container = Orange, content = Ink)
+        CircleButton(AppIcons.Plus, "Add habit", onAdd, Modifier.magnetic(), size = 64.dp, iconSize = 26.dp, container = Orange, content = Ink)
     }
 }
 

@@ -43,6 +43,9 @@ import com.nakibul.hassan.habitbuilder.ui.component.ButtonKind
 import com.nakibul.hassan.habitbuilder.ui.component.ChoicePill
 import com.nakibul.hassan.habitbuilder.ui.component.PillButton
 import com.nakibul.hassan.habitbuilder.ui.component.SectionTitle
+import com.nakibul.hassan.habitbuilder.ui.component.glideItem
+import com.nakibul.hassan.habitbuilder.ui.component.glideTrack
+import com.nakibul.hassan.habitbuilder.ui.component.rememberGlide
 import com.nakibul.hassan.habitbuilder.ui.component.timeText
 import com.nakibul.hassan.habitbuilder.ui.theme.HabitTheme
 import kotlinx.coroutines.launch
@@ -64,9 +67,10 @@ fun TimeSheet(title: String, initial: Int, confirm: (String) -> String, onDismis
     val minute = value % 60
     AppSheet(onDismiss) {
         SectionTitle(title, Modifier.align(Alignment.CenterHorizontally), MaterialTheme.typography.headlineSmall)
-        Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val glide = rememberGlide(value.takeIf { v -> Quick.any { it.second == v } })
+        Row(Modifier.fillMaxWidth().padding(vertical = 14.dp).glideTrack(glide, c.selected, c.soft), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Quick.forEach { (name, at) ->
-                ChoicePill(name, value == at, { value = at }, Modifier.weight(1f), unselected = c.soft)
+                ChoicePill(name, value == at, { value = at }, Modifier.weight(1f).glideItem(glide, at))
             }
         }
         Box(Modifier.fillMaxWidth().height(RowHeight * 3), contentAlignment = Alignment.Center) {

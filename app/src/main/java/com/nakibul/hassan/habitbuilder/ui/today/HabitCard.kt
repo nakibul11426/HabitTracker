@@ -28,7 +28,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -47,11 +46,16 @@ import com.nakibul.hassan.habitbuilder.domain.DayState
 import com.nakibul.hassan.habitbuilder.domain.GoalType
 import com.nakibul.hassan.habitbuilder.ui.component.AppIcons
 import com.nakibul.hassan.habitbuilder.ui.component.DayName
+import com.nakibul.hassan.habitbuilder.ui.component.Tilt
 import com.nakibul.hassan.habitbuilder.ui.component.WeekOrder
 import com.nakibul.hassan.habitbuilder.ui.component.daysCount
 import com.nakibul.hassan.habitbuilder.ui.component.habitIcon
 import com.nakibul.hassan.habitbuilder.ui.component.habitTone
+import com.nakibul.hassan.habitbuilder.ui.component.liquidFill
+import com.nakibul.hassan.habitbuilder.ui.component.liquidSplash
 import com.nakibul.hassan.habitbuilder.ui.component.progressText
+import com.nakibul.hassan.habitbuilder.ui.component.rememberLiquid
+import com.nakibul.hassan.habitbuilder.ui.component.tilted
 import com.nakibul.hassan.habitbuilder.ui.component.timeText
 import com.nakibul.hassan.habitbuilder.ui.theme.HabitTheme
 import com.nakibul.hassan.habitbuilder.ui.theme.Ink
@@ -66,14 +70,14 @@ private val Shape = RoundedCornerShape(22.dp)
  * [onTap] is null for an earlier day, which can be seen but not changed.
  */
 @Composable
-fun HabitCard(row: HabitRow, onTap: (() -> Unit)?, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+fun HabitCard(row: HabitRow, onTap: (() -> Unit)?, onOpen: () -> Unit, tilt: Tilt, modifier: Modifier = Modifier) {
     val c = HabitTheme.colors
     val tone = habitTone(row.habit.icon)
     val done = row.log?.done == true
     // A finished habit takes on a little of its own colour.
     val container by animateColorAsState(if (done) tone.background.copy(alpha = .45f).compositeOver(c.card) else c.card, label = "card")
     Column(
-        modifier.fillMaxWidth().clip(Shape).background(container).clickable(onClickLabel = "See progress", onClick = onOpen).padding(14.dp),
+        modifier.fillMaxWidth().tilted(tilt).clip(Shape).background(container).clickable(onClickLabel = "See progress", onClick = onOpen).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -90,7 +94,7 @@ fun HabitCard(row: HabitRow, onTap: (() -> Unit)?, onOpen: () -> Unit, modifier:
                     if (row.reminders.isNotEmpty()) ReminderTime(row)
                 }
             }
-            if (onTap != null) CheckButton(row, onTap) else PastMark(row)
+            if (onTap != null) CheckButton(row, tone, onTap) else PastMark(row)
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             WeekDots(row.week, tone, Modifier.weight(1f))
@@ -179,14 +183,15 @@ private fun PastMark(row: HabitRow) {
 }
 
 @Composable
-private fun CheckButton(row: HabitRow, onTap: () -> Unit) {
+private fun CheckButton(row: HabitRow, tone: Tone, onTap: () -> Unit) {
     val c = HabitTheme.colors
     val done = row.log?.done == true
     val counting = row.habit.goalType == GoalType.COUNT
-    val progress by animateFloatAsState(row.log?.let { it.value.toFloat() / it.target } ?: 0f, label = "progress")
-    val fill by animateColorAsState(if (done) Orange else Color.Transparent, label = "check")
+    val part = row.log?.let { it.value.toFloat() / it.target }?.coerceIn(0f, 1f) ?: 0f
+    val progress by animateFloatAsState(part, label = "progress")
+    val liquid = rememberLiquid(part, done)
     Box(
-        Modifier.size(50.dp).clip(CircleShape).clickable(onClick = onTap)
+        Modifier.size(50.dp).liquidSplash(liquid, tone.content).clip(CircleShape).clickable { liquid.tapped = true; onTap() }
             .semantics {
                 role = Role.Button
                 contentDescription = if (counting && !done) "Add one to ${row.habit.name}" else "${row.habit.name} done"
@@ -195,7 +200,7 @@ private fun CheckButton(row: HabitRow, onTap: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Box(
-            Modifier.size(42.dp).background(fill, CircleShape).then(
+            Modifier.size(42.dp).liquidFill(liquid, c.card).then(
                 when {
                     done -> Modifier
                     counting -> Modifier.drawBehind {

@@ -19,6 +19,7 @@ object AppIcons {
     val ChevronDown: ImageVector by lazy { lineIcon("ChevronDown", "m6 9 6 6 6-6") }
     val ChevronUp: ImageVector by lazy { lineIcon("ChevronUp", "m18 15-6-6-6 6") }
     val Close: ImageVector by lazy { lineIcon("Close", "M18 6 6 18M6 6l12 12") }
+    val Search: ImageVector by lazy { lineIcon("Search", "M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0 -14M20 20l-4 -4", 2f) }
     val Plus: ImageVector by lazy { lineIcon("Plus", "M5 12h14M12 5v14", 2.2f) }
     val Minus: ImageVector by lazy { lineIcon("Minus", "M5 12h14", 2.2f) }
     val Pulse: ImageVector by lazy { lineIcon("Pulse", "M22 12h-4l-3 9L9 3l-3 9H2") }

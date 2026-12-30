@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -52,15 +53,21 @@ import com.nakibul.hassan.habitbuilder.ui.component.CelebrationDialog
 import com.nakibul.hassan.habitbuilder.ui.component.CircleButton
 import com.nakibul.hassan.habitbuilder.ui.component.DayName
 import com.nakibul.hassan.habitbuilder.ui.component.GuideRow
+import com.nakibul.hassan.habitbuilder.ui.component.Handoff
 import com.nakibul.hassan.habitbuilder.ui.component.PillButton
 import com.nakibul.hassan.habitbuilder.ui.component.Pip
 import com.nakibul.hassan.habitbuilder.ui.component.ScreenBackground
+import com.nakibul.hassan.habitbuilder.ui.component.ScreenSkeleton
 import com.nakibul.hassan.habitbuilder.ui.component.ScreenTitle
 import com.nakibul.hassan.habitbuilder.ui.component.SectionTitle
 import com.nakibul.hassan.habitbuilder.ui.component.UndoToast
 import com.nakibul.hassan.habitbuilder.ui.component.dateText
+import com.nakibul.hassan.habitbuilder.ui.component.glideItem
+import com.nakibul.hassan.habitbuilder.ui.component.glideTrack
 import com.nakibul.hassan.habitbuilder.ui.component.habitIcon
 import com.nakibul.hassan.habitbuilder.ui.component.habitTone
+import com.nakibul.hassan.habitbuilder.ui.component.rememberGlide
+import com.nakibul.hassan.habitbuilder.ui.component.rememberTilt
 import com.nakibul.hassan.habitbuilder.ui.component.short
 import com.nakibul.hassan.habitbuilder.ui.component.timeText
 import com.nakibul.hassan.habitbuilder.ui.habitform.FirstHabits
@@ -84,7 +91,7 @@ fun TodayScreen(
     val party by viewModel.party.collectAsStateWithLifecycle()
     var fixing by rememberSaveable { mutableStateOf(false) }
     ScreenBackground(accentTop = if (state?.noHabits == false) 470.dp else null) {
-        state?.let { TodayContent(it, padding, viewModel::select, viewModel::tap, viewModel::add, viewModel::hideGuide, { fixing = true }, viewModel::closeMissed, onCreate, onOpenHabit) }
+        Handoff(state, { ScreenSkeleton(padding, strip = true, rowHeight = 118.dp) }) { TodayContent(it, padding, viewModel::select, viewModel::tap, viewModel::add, viewModel::hideGuide, { fixing = true }, viewModel::closeMissed, onCreate, onOpenHabit) }
         // Undo waits until the party is closed.
         if (party == null) UndoToast(undo?.message, undo, viewModel::undo, viewModel::dismissUndo, padding)
         if (fixing) FixRemindersSheet({ fixing = false }, { fixing = false; viewModel.closeMissed() })
@@ -109,7 +116,8 @@ private fun TodayContent(
     val context = LocalContext.current
     val missed = state.missed?.let { missedText(it, state.today, timeText(context, it.toLocalTime())) }
     val noon = timeText(LocalContext.current, LocalTime.of(GRACE_HOUR, 0))
-    LazyColumn(Modifier.fillMaxSize().statusBarsPadding(), contentPadding = padding, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val tilt = rememberTilt()
+    LazyColumn(Modifier.fillMaxSize().nestedScroll(tilt.connection).statusBarsPadding(), contentPadding = padding, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item("title") {
             val title = when (state.selected) {
                 state.today -> "Today"
@@ -178,7 +186,7 @@ private fun TodayContent(
                 }
             }
             items(state.rows, key = { it.habit.id }) { row ->
-                HabitCard(row, if (state.canMark) ({ onTap(row, state.selected) }) else null, { onOpenHabit(row.habit.id) })
+                HabitCard(row, if (state.canMark) ({ onTap(row, state.selected) }) else null, { onOpenHabit(row.habit.id) }, tilt)
             }
         }
     }
@@ -187,8 +195,9 @@ private fun TodayContent(
 @Composable
 private fun WeekStrip(state: TodayState, onSelect: (LocalDate) -> Unit) {
     val c = HabitTheme.colors
+    val glide = rememberGlide(state.selected)
     Row(
-        Modifier.fillMaxWidth().padding(top = 6.dp),
+        Modifier.fillMaxWidth().padding(top = 6.dp).glideTrack(glide, Orange, c.card, 23.dp),
         horizontalArrangement = Arrangement.spacedBy(7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -198,9 +207,9 @@ private fun WeekStrip(state: TodayState, onSelect: (LocalDate) -> Unit) {
             Column(
                 Modifier
                     .weight(1f)
+                    .glideItem(glide, day.date)
                     .heightIn(min = if (on) 86.dp else 74.dp)
                     .clip(RoundedCornerShape(23.dp))
-                    .background(if (on) Orange else c.card)
                     .selectable(on, enabled = enabled, role = Role.Tab) { onSelect(day.date) }
                     .clearAndSetSemantics {
                         contentDescription = dateText(day.date) + if (day.allDone) ", all done" else ""

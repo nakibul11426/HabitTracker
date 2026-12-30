@@ -55,7 +55,6 @@ import com.nakibul.hassan.habitbuilder.domain.month
 import com.nakibul.hassan.habitbuilder.domain.stateOn
 import com.nakibul.hassan.habitbuilder.domain.streak
 import com.nakibul.hassan.habitbuilder.ui.component.AppIcons
-import com.nakibul.hassan.habitbuilder.ui.component.AppSheet
 import com.nakibul.hassan.habitbuilder.ui.component.Badge
 import com.nakibul.hassan.habitbuilder.ui.component.CardRow
 import com.nakibul.hassan.habitbuilder.ui.component.CardShape
@@ -63,17 +62,23 @@ import com.nakibul.hassan.habitbuilder.ui.component.ChoicePill
 import com.nakibul.hassan.habitbuilder.ui.component.CircleButton
 import com.nakibul.hassan.habitbuilder.ui.component.ConfirmDialog
 import com.nakibul.hassan.habitbuilder.ui.component.DayName
+import com.nakibul.hassan.habitbuilder.ui.component.Handoff
+import com.nakibul.hassan.habitbuilder.ui.component.OriginMenu
 import com.nakibul.hassan.habitbuilder.ui.component.PillButton
 import com.nakibul.hassan.habitbuilder.ui.component.ScreenBackground
+import com.nakibul.hassan.habitbuilder.ui.component.ScreenSkeleton
 import com.nakibul.hassan.habitbuilder.ui.component.ScreenTitle
 import com.nakibul.hassan.habitbuilder.ui.component.SectionTitle
 import com.nakibul.hassan.habitbuilder.ui.component.UndoToast
 import com.nakibul.hassan.habitbuilder.ui.component.WeekOrder
 import com.nakibul.hassan.habitbuilder.ui.component.dateText
 import com.nakibul.hassan.habitbuilder.ui.component.daysText
+import com.nakibul.hassan.habitbuilder.ui.component.glideItem
+import com.nakibul.hassan.habitbuilder.ui.component.glideTrack
 import com.nakibul.hassan.habitbuilder.ui.component.goalText
 import com.nakibul.hassan.habitbuilder.ui.component.habitIcon
 import com.nakibul.hassan.habitbuilder.ui.component.habitTone
+import com.nakibul.hassan.habitbuilder.ui.component.rememberGlide
 import com.nakibul.hassan.habitbuilder.ui.component.short
 import com.nakibul.hassan.habitbuilder.ui.theme.HabitTheme
 import com.nakibul.hassan.habitbuilder.ui.theme.Ink
@@ -94,7 +99,7 @@ fun ProgressScreen(
     var menu by rememberSaveable { mutableStateOf(false) }
     var askDelete by rememberSaveable { mutableStateOf(false) }
     ScreenBackground {
-        state?.let { s ->
+        Handoff(state, { ScreenSkeleton(padding, strip = false, rowHeight = 120.dp) }) { s ->
             val h = s.habits.firstOrNull { it.habit.id == selectedId } ?: s.habits.firstOrNull()
             Column(
                 Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(padding),
@@ -102,24 +107,27 @@ fun ProgressScreen(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     ScreenTitle("Streaks and calendar", "Progress", Modifier.weight(1f))
-                    if (h != null) CircleButton(AppIcons.More, "Options for ${h.habit.name}", { menu = true })
+                    if (h != null) Box {
+                        CircleButton(AppIcons.More, "Options for ${h.habit.name}", { menu = true })
+                        OptionsMenu(
+                            menu, h, h.stateOn(s.today, s.today) == DayState.PENDING, onDismiss = { menu = false },
+                            onSkip = { menu = false; viewModel.skipToday(h) },
+                            onEdit = { menu = false; onEdit(h.habit.id) },
+                            onPause = { menu = false; if (h.paused) viewModel.resume(h.habit.id) else viewModel.pause(h.habit.id) },
+                            onArchive = { menu = false; viewModel.archive(h) },
+                            onDelete = { menu = false; askDelete = true },
+                        )
+                    }
                 }
                 if (h == null) NoHabits(onCreate) else {
+                    val glide = rememberGlide(h.habit.id)
                     Row(
-                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).glideTrack(glide, HabitTheme.colors.selected, HabitTheme.colors.card),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) { s.habits.forEach { ChoicePill(it.habit.name, it === h, { onSelect(it.habit.id) }) } }
+                    ) { s.habits.forEach { ChoicePill(it.habit.name, it === h, { onSelect(it.habit.id) }, Modifier.glideItem(glide, it.habit.id)) } }
                     HabitProgress(h, s.today, s.open, viewModel::toggle, viewModel::resume)
                 }
             }
-            if (h != null && menu) OptionsSheet(
-                h, h.stateOn(s.today, s.today) == DayState.PENDING, onDismiss = { menu = false },
-                onSkip = { menu = false; viewModel.skipToday(h) },
-                onEdit = { menu = false; onEdit(h.habit.id) },
-                onPause = { menu = false; if (h.paused) viewModel.resume(h.habit.id) else viewModel.pause(h.habit.id) },
-                onArchive = { menu = false; viewModel.archive(h) },
-                onDelete = { menu = false; askDelete = true },
-            )
             if (h != null && askDelete) ConfirmDialog(
                 "Delete ${h.habit.name}?", "This removes the habit and its history. It can’t be undone.", "Delete",
                 onConfirm = { askDelete = false; viewModel.delete(h.habit.id) }, onDismiss = { askDelete = false },
@@ -324,14 +332,14 @@ private fun DayCell(
 }
 
 @Composable
-private fun OptionsSheet(
-    h: HabitHistory, canSkip: Boolean, onDismiss: () -> Unit, onSkip: () -> Unit, onEdit: () -> Unit,
+private fun OptionsMenu(
+    open: Boolean, h: HabitHistory, canSkip: Boolean, onDismiss: () -> Unit, onSkip: () -> Unit, onEdit: () -> Unit,
     onPause: () -> Unit, onArchive: () -> Unit, onDelete: () -> Unit,
 ) {
     val c = HabitTheme.colors
-    AppSheet(onDismiss) {
+    OriginMenu(open, onDismiss) {
         Row(
-            Modifier.padding(bottom = 16.dp), verticalAlignment = Alignment.CenterVertically,
+            Modifier.padding(start = 4.dp, top = 4.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Badge(habitIcon(h.habit.icon), habitTone(h.habit.icon))

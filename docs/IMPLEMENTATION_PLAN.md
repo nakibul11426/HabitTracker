@@ -134,3 +134,20 @@ Building for iPhone needs a Mac or a cloud Mac build service.
 ## 6. Not in version 1
 
 Accounts, sync, community, Premium, categories, AI features.
+
+## Motion patterns
+
+All shared parts are in `ui/component/` (`Motion.kt`, `LiquidCheck.kt`, `SearchBar.kt`). They are short, and rest when nothing moves.
+
+| Pattern | Where |
+|---|---|
+| Pill glide | Bottom bar, week strip, habit row in Progress, goal type, repeat minutes, quick times |
+| Toggle squash | Every switch |
+| Liquid fill | Check button on the habit cards |
+| Hold to confirm | Delete habit, delete all data, restore over existing habits. Screen readers use a double tap |
+| Search expand | Choose a habit |
+| Origin-aware menu | Habit options in Progress, archived habits in Manage habits |
+| Button to progress | Save habit, export and import |
+| Skeleton handoff | Today, Progress, Settings, only when loading takes over 120 ms |
+| Magnetic button | Add button and the main orange buttons |
+| Velocity tilt | Habit cards on Today, 10 degrees at most |

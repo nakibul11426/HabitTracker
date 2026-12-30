@@ -3,6 +3,7 @@ package com.nakibul.hassan.habitbuilder.ui.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -35,9 +36,11 @@ import com.nakibul.hassan.habitbuilder.ui.component.AppIcons
 import com.nakibul.hassan.habitbuilder.ui.component.AppSheet
 import com.nakibul.hassan.habitbuilder.ui.component.CardRow
 import com.nakibul.hassan.habitbuilder.ui.component.CircleButton
+import com.nakibul.hassan.habitbuilder.ui.component.Handoff
 import com.nakibul.hassan.habitbuilder.ui.component.RadioMark
 import com.nakibul.hassan.habitbuilder.ui.component.ScreenBackground
 import com.nakibul.hassan.habitbuilder.ui.component.ScreenPadding
+import com.nakibul.hassan.habitbuilder.ui.component.ScreenSkeleton
 import com.nakibul.hassan.habitbuilder.ui.component.ScreenTitle
 import com.nakibul.hassan.habitbuilder.ui.component.SectionTitle
 import com.nakibul.hassan.habitbuilder.ui.component.SwitchMark
@@ -73,8 +76,9 @@ fun NotificationSettingsScreen(onBack: () -> Unit, onAddTime: (Long) -> Unit, vi
     val ask = rememberNotificationRequest { }
 
     ScreenBackground(accentTop = 330.dp) {
-        val s = state?.settings ?: return@ScreenBackground
-        val habits = state?.habits.orEmpty().filter { !it.habit.archived }
+        Handoff(state, { ScreenSkeleton(PaddingValues(ScreenPadding, 70.dp), strip = false, rows = 6) }) { all ->
+        val s = all.settings
+        val habits = all.habits.filter { !it.habit.archived }
         Column(
             Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).navigationBarsPadding()
                 .padding(horizontal = ScreenPadding, vertical = 10.dp),
@@ -130,6 +134,7 @@ fun NotificationSettingsScreen(onBack: () -> Unit, onAddTime: (Long) -> Unit, vi
         }
         if (fixSheet) FixRemindersSheet({ fixSheet = false }, { fixSheet = false })
         if (quietSheet) QuietSheet(s.quiet, { quietSheet = false }) { q -> viewModel.change { copy(quiet = q) } }
+        }
     }
 }
 

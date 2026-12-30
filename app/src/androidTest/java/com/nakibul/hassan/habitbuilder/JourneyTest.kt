@@ -11,11 +11,14 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.Test
@@ -36,6 +39,20 @@ class JourneyTest {
     private fun tapIcon(label: String) { on(hasContentDescription(label)).performClick() }
     private fun see(text: String) = rule.waitUntilAtLeastOneExists(hasText(text), 10_000)
     private fun gone(text: String) = rule.waitUntilDoesNotExist(hasText(text), 10_000)
+
+    /** A short press does nothing. Holding for long enough confirms. */
+    private fun hold(label: String, title: String) {
+        val button = on(hasContentDescription(label))
+        rule.mainClock.autoAdvance = false
+        button.performTouchInput { down(center) }
+        rule.mainClock.advanceTimeBy(400)
+        button.performTouchInput { up() }
+        rule.mainClock.advanceTimeBy(1_500)
+        rule.mainClock.autoAdvance = true
+        see(title)
+        button.performTouchInput { down(center) }
+        gone(title)
+    }
 
     /** The party comes once a day, so it depends on what was tested before. */
     private fun closeParty() {
@@ -63,13 +80,19 @@ class JourneyTest {
         }
         tapIcon("Settings")
         tap("Delete all data")
-        tap("Delete all")
+        hold("Hold to delete all", "Delete all data?")
         tapIcon("Today")
 
         // A habit from the list.
         tapIcon("Add habit")
         see("Choose a habit")
-        on(hasScrollToNodeAction()).performScrollToNode(hasText("Reading"))
+        on(hasScrollToNodeAction()).performScrollToNode(hasText("Study"))
+        on(hasScrollToNodeAction()).performScrollToNode(hasText("Create your own"))
+        tapIcon("Search habits")
+        on(hasSetTextAction()).performTextReplacement("zumba")
+        see("Create “zumba”")
+        on(hasSetTextAction()).performTextReplacement("read")
+        gone("Study")
         tap("Reading")
         see("20 minutes")
         tap("Save habit")
@@ -136,7 +159,8 @@ class JourneyTest {
         tapIcon("Options for Read a book")
         on(hasText("Delete")).performScrollTo().performClick()
         see("Delete Read a book?")
-        rule.onAllNodes(hasText("Delete"))[0].performClick()
+        // Screen readers use a normal double tap.
+        on(hasContentDescription("Hold to delete")).performSemanticsAction(SemanticsActions.OnClick)
         gone("Read a book")
         see("Stretch")
     }

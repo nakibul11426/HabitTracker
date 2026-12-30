@@ -11,6 +11,7 @@ import com.nakibul.hassan.habitbuilder.domain.Habit
 import com.nakibul.hassan.habitbuilder.domain.QuietHours
 import com.nakibul.hassan.habitbuilder.domain.Reminder
 import com.nakibul.hassan.habitbuilder.domain.TimeSource
+import com.nakibul.hassan.habitbuilder.ui.component.Work
 import com.nakibul.hassan.habitbuilder.ui.navigation.FormRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -68,7 +69,10 @@ class HabitFormViewModel @Inject constructor(
 
     private var original: Habit? = null
     private var start = Draft()
-    private var saving = false
+    private val _work = MutableStateFlow(Work.IDLE)
+
+    /** DONE once the habit is saved. The screen then closes. */
+    val work: StateFlow<Work> = _work.asStateFlow()
 
     private val _draft = MutableStateFlow<Draft?>(null)
     val draft: StateFlow<Draft?> = _draft.asStateFlow()
@@ -77,7 +81,12 @@ class HabitFormViewModel @Inject constructor(
         viewModelScope.launch {
             original = if (isNew) null else repository.find(habitId)?.habit
             original?.let { start = it.toDraft() }
-            if (isNew) presetNamed(route.preset)?.let { start = start.with(it) }
+            if (isNew && route.preset.isNotBlank()) {
+                val preset = presetNamed(route.preset)
+                // A name that isn't in the list was typed in the search.
+                start = if (preset != null) start.with(preset)
+                else route.preset.take(MAX_NAME).let { start.copy(name = it, icon = guessIcon(it) ?: "star") }
+            }
             _draft.value = saved.get<String>(KEY)?.let { Json.decodeFromString<Draft>(it) } ?: start
         }
     }
@@ -95,14 +104,14 @@ class HabitFormViewModel @Inject constructor(
         copy(name = name.take(MAX_NAME), icon = if (iconChosen) icon else guessIcon(name) ?: "star")
     }
 
-    fun save(onSaved: () -> Unit) {
+    fun save() {
         val draft = _draft.value ?: return
-        if (!draft.valid || saving) return
-        saving = true
+        if (!draft.valid || _work.value != Work.IDLE) return
+        _work.value = Work.BUSY
         viewModelScope.launch {
             val today = time.today()
             repository.save(draft.toHabit(original ?: Habit(name = "", createdOn = today)), today)
-            onSaved()
+            _work.value = Work.DONE
         }
     }
 

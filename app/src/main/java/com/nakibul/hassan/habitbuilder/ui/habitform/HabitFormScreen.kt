@@ -1,6 +1,7 @@
 package com.nakibul.hassan.habitbuilder.ui.habitform
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -63,18 +64,25 @@ import com.nakibul.hassan.habitbuilder.ui.component.CardRow
 import com.nakibul.hassan.habitbuilder.ui.component.CardShape
 import com.nakibul.hassan.habitbuilder.ui.component.CircleButton
 import com.nakibul.hassan.habitbuilder.ui.component.ConfirmDialog
+import com.nakibul.hassan.habitbuilder.ui.component.DONE_MILLIS
 import com.nakibul.hassan.habitbuilder.ui.component.DayName
+import com.nakibul.hassan.habitbuilder.ui.component.Glide
 import com.nakibul.hassan.habitbuilder.ui.component.HabitIcons
 import com.nakibul.hassan.habitbuilder.ui.component.PillButton
 import com.nakibul.hassan.habitbuilder.ui.component.ScreenBackground
 import com.nakibul.hassan.habitbuilder.ui.component.ScreenPadding
 import com.nakibul.hassan.habitbuilder.ui.component.SectionTitle
 import com.nakibul.hassan.habitbuilder.ui.component.WeekOrder
+import com.nakibul.hassan.habitbuilder.ui.component.Work
 import com.nakibul.hassan.habitbuilder.ui.component.daysText
 import com.nakibul.hassan.habitbuilder.ui.component.full
+import com.nakibul.hassan.habitbuilder.ui.component.glideItem
+import com.nakibul.hassan.habitbuilder.ui.component.glideTrack
 import com.nakibul.hassan.habitbuilder.ui.component.habitIcon
 import com.nakibul.hassan.habitbuilder.ui.component.habitTone
 import com.nakibul.hassan.habitbuilder.ui.component.minutesText
+import com.nakibul.hassan.habitbuilder.ui.component.motionOn
+import com.nakibul.hassan.habitbuilder.ui.component.rememberGlide
 import com.nakibul.hassan.habitbuilder.ui.component.short
 import com.nakibul.hassan.habitbuilder.ui.component.timeText
 import com.nakibul.hassan.habitbuilder.ui.reminder.AllowNotificationsScreen
@@ -84,6 +92,7 @@ import com.nakibul.hassan.habitbuilder.ui.reminder.minutesToTime
 import com.nakibul.hassan.habitbuilder.ui.theme.HabitTheme
 import com.nakibul.hassan.habitbuilder.ui.theme.Ink
 import com.nakibul.hassan.habitbuilder.ui.theme.Orange
+import kotlinx.coroutines.delay
 import kotlinx.serialization.json.Json
 import java.time.LocalTime
 
@@ -94,7 +103,13 @@ fun HabitFormScreen(onClose: () -> Unit, onAdded: () -> Unit, viewModel: HabitFo
     val current by viewModel.draft.collectAsStateWithLifecycle()
     val draft = current ?: return ScreenBackground { }
     var askDiscard by rememberSaveable { mutableStateOf(false) }
-    val close = { if (viewModel.changed) askDiscard = true else onClose() }
+    val work by viewModel.work.collectAsStateWithLifecycle()
+    val close = { if (work == Work.IDLE) { if (viewModel.changed) askDiscard = true else onClose() } }
+    LaunchedEffect(work) {
+        if (work != Work.DONE) return@LaunchedEffect
+        if (motionOn()) delay(DONE_MILLIS)
+        if (viewModel.isNew) onAdded() else onClose()
+    }
 
     val context = LocalContext.current
     val quiet by viewModel.quiet.collectAsStateWithLifecycle()
@@ -106,7 +121,7 @@ fun HabitFormScreen(onClose: () -> Unit, onAdded: () -> Unit, viewModel: HabitFo
     when (step) {
         Step.FORM -> {
             BackHandler(onBack = close)
-            HabitForm(draft, viewModel.isNew, more, { more = it }, viewModel::edit, viewModel::rename, { step = Step.REMINDER }, { viewModel.save(if (viewModel.isNew) onAdded else onClose) }, close)
+            HabitForm(draft, viewModel.isNew, more, { more = it }, viewModel::edit, viewModel::rename, { step = Step.REMINDER }, viewModel::save, close, work)
         }
         Step.REMINDER -> {
             LaunchedEffect(Unit) {
@@ -134,14 +149,14 @@ fun HabitFormScreen(onClose: () -> Unit, onAdded: () -> Unit, viewModel: HabitFo
     }
     if (askDiscard) ConfirmDialog(
         title = "Discard changes?", message = "What you changed here won’t be saved.", confirm = "Discard",
-        onConfirm = { askDiscard = false; onClose() }, onDismiss = { askDiscard = false },
+        onConfirm = { askDiscard = false; onClose() }, onDismiss = { askDiscard = false }, hold = false,
     )
 }
 
 @Composable
 private fun HabitForm(
     draft: Draft, isNew: Boolean, more: Boolean, onMore: (Boolean) -> Unit, edit: (Draft.() -> Draft) -> Unit, onRename: (String) -> Unit,
-    onReminder: () -> Unit, onSave: () -> Unit, onClose: () -> Unit,
+    onReminder: () -> Unit, onSave: () -> Unit, onClose: () -> Unit, work: Work,
 ) {
     val c = HabitTheme.colors
     val context = LocalContext.current
@@ -161,10 +176,11 @@ private fun HabitForm(
                 AppTextField(draft.name, onRename, "What do you want to do?", "Habit name")
 
                 Label("Daily goal", Modifier.padding(top = 24.dp))
-                Row(Modifier.fillMaxWidth().background(c.card, RoundedCornerShape(28.dp)).padding(4.dp)) {
-                    GoalTab("Yes / No", draft.goalType == GoalType.CHECK, Modifier.weight(1f)) { edit { copy(goalType = GoalType.CHECK) } }
-                    GoalTab("Count", draft.goalType == GoalType.COUNT, Modifier.weight(1f)) { edit { copy(goalType = GoalType.COUNT) } }
-                    GoalTab("Time", draft.goalType == GoalType.TIME, Modifier.weight(1f)) { edit { copy(goalType = GoalType.TIME) } }
+                val glide = rememberGlide(draft.goalType)
+                Row(Modifier.fillMaxWidth().background(c.card, RoundedCornerShape(28.dp)).padding(4.dp).glideTrack(glide, c.selected)) {
+                    GoalTab("Yes / No", draft.goalType == GoalType.CHECK, Modifier.weight(1f).glideItem(glide, GoalType.CHECK)) { edit { copy(goalType = GoalType.CHECK) } }
+                    GoalTab("Count", draft.goalType == GoalType.COUNT, Modifier.weight(1f).glideItem(glide, GoalType.COUNT)) { edit { copy(goalType = GoalType.COUNT) } }
+                    GoalTab("Time", draft.goalType == GoalType.TIME, Modifier.weight(1f).glideItem(glide, GoalType.TIME)) { edit { copy(goalType = GoalType.TIME) } }
                 }
                 when (draft.goalType) {
                     GoalType.CHECK -> Unit
@@ -236,7 +252,7 @@ private fun HabitForm(
                     }
                 }
             }
-            PillButton("Save habit", onSave, Modifier.fillMaxWidth().padding(vertical = 10.dp), enabled = draft.valid)
+            PillButton("Save habit", onSave, Modifier.fillMaxWidth().padding(vertical = 10.dp), enabled = draft.valid, work = work)
         }
     }
     if (allIcons) IconSheet(draft.icon, { allIcons = false }) { edit { copy(icon = it, iconChosen = true) } }
@@ -282,11 +298,12 @@ fun AppTextField(
 @Composable
 private fun GoalTab(text: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val c = HabitTheme.colors
+    val color by animateColorAsState(if (on) c.onSelected else c.muted, label = "goal")
     Box(
-        modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp)).background(if (on) c.selected else Color.Transparent)
+        modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp))
             .selectable(on, role = Role.RadioButton, onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Text(text, style = MaterialTheme.typography.titleSmall, color = if (on) c.onSelected else c.muted, maxLines = 1) }
+    ) { Text(text, style = MaterialTheme.typography.titleSmall, color = color, maxLines = 1) }
 }
 
 @Composable
